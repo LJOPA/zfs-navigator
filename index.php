@@ -456,13 +456,26 @@ function raidzRatio(int $width, int $parity, int $ashift): int {
 // A pool's space: raw size and free, the deflate ratio ZFS counts with ('old'), free space
 // for new data at the current geometry ('free', slop taken off like ZFS does), ZFS's own
 // figure ('zfsFree') and any expanded RAIDZ vdevs. Null if the vdevs can't be read.
-function geometry(string $pool, float $zfsFree): ?array {
-    $props = [];
-    foreach (rows(ZPOOL, ['get', '-Hp', '-o', 'name,property,value', 'parent,parity,numchildren,ashift,size', $pool, 'all-vdevs']) as $r)
-        if (count($r) === 3) $props[$r[0]][$r[1]] = $r[2];
+// $status is poolStatus(): with it, only normal, special and dedup vdevs count, since log
+// (and cache) space isn't part of the pool's size; without it, every top-level vdev does.
+function geometry(string $pool, float $zfsFree, ?array $status): ?array {
+    $get = rows(ZPOOL, ['get', '-Hp', '-o', 'name,property,value', 'parent,parity,numchildren,ashift,size', $pool, 'all-vdevs']);
     [$rc, $out] = run(ZPOOL, ['list', '-Hpv', '-o', 'name,size,free', $pool]);
+    return geometryOf($pool, $zfsFree, $get, $rc === 0 ? $out : [], $status);
+}
+
+// geometry() from `zpool get` rows and `zpool list -Hpv` lines.
+function geometryOf(string $pool, float $zfsFree, array $get, array $listLines, ?array $status): ?array {
+    $props = [];
+    foreach ($get as $r)
+        if (count($r) === 3) $props[$r[0]][$r[1]] = $r[2];
+    $classes = null;                              // top-level vdev => allocation class
+    if (!empty($status['vdevs'])) {
+        $classes = [];
+        foreach (reset($status['vdevs'])['vdevs'] ?? [] as $name => $v) $classes[$name] = $v['class'] ?? 'normal';
+    }
     $list = [];
-    foreach ($rc === 0 ? $out : [] as $line) {
+    foreach ($listLines as $line) {
         $f = explode("\t", ltrim($line, "\t"));
         if (count($f) >= 3) $list[$f[0]] = $f;
     }
@@ -470,6 +483,7 @@ function geometry(string $pool, float $zfsFree): ?array {
     $expanded = [];
     foreach ($props as $name => $p) {
         if (($p['parent'] ?? '') !== $pool || !isset($list[$name]) || !is_numeric($list[$name][1])) continue;
+        if ($classes !== null && !in_array($classes[$name] ?? '', ['normal', 'special', 'dedup'], true)) continue;
         [, $size, $free] = $list[$name];
         if ($size <= 0 || !is_numeric($p['size'] ?? '')) continue;
         $old = $p['size'] / $size;
@@ -1610,7 +1624,7 @@ $dsNames = array_column($datasets, 0);
 $GEO = [];
 foreach ($datasets as $d) {
     if (!in_array($d[0], $poolNames, true)) continue;
-    $GEO[$d[0]] = geometry($d[0], (float)$d[3])
+    $GEO[$d[0]] = geometry($d[0], (float)$d[3], poolStatus($d[0]))
         ?? ['raw' => $d[2] + $d[3], 'rawFree' => (float)$d[3], 'old' => 1.0, 'free' => (float)$d[3],
             'zfsFree' => (float)$d[3], 'expanded' => []];
 }
