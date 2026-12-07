@@ -58,8 +58,9 @@ Check visual changes in the browser too, since the pictures are what matter.
     column at a time from the same runs, so fills never spill past a line.
   - **Fills:** solid tints where the user asked for no dithering (coverage charts), Bayer or
     clustered dither in the cylinder.
-  - **Caching:** cacheable pictures are keyed on `md5(serialize(layout))` and served before any
-    zfs command runs.
+  - **Caching:** space cylinders are cached on disk, keyed on `md5(serialize(layout))`, and
+    served before any zfs command runs; `sweepCache()` runs when one is written. The devices
+    picture (busy % changes every minute) and the coverage and RRD pictures are drawn each time.
 - **PHP 8.4 without ctype:** use `isDigits()`. `array_combine` throws on a length mismatch, so
   check the counts first.
 - **Settings:** settings live in `SETTINGS` (cookie `zfs<name>`, set via a `?name=value`

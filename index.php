@@ -1023,8 +1023,8 @@ function drawDisk($im, int $x0, int $y0, int $hp, int $fill, string $look): void
 // special, dedup, log, cache, spares) and under each class its vdevs, each a frame holding its
 // devices as cylinders with their details beneath. Any class or vdev type ZFS reports gets its
 // branch, so adding a log, cache or special vdev to the pool just widens the tree. Drawn with
-// GD like the space cylinder, cached by its layout (?png=devices&pool=P&v=KEY), with an image
-// map giving each device and vdev a tooltip.
+// GD like the space cylinder but drawn on each request (?png=devices&pool=P&t=MINUTE), since
+// its busy % changes every minute, with an image map giving each device and vdev a tooltip.
 
 const CLASS_ORDER = ['normal', 'special', 'dedup', 'log', 'cache', 'spare'];
 const CLASS_TITLES = ['normal' => 'Data', 'special' => 'Special (metadata)', 'dedup' => 'Dedup table',
@@ -1231,7 +1231,7 @@ function devicesImage(array $L) {
     return $im;
 }
 
-// The page side: the <img> (?png=devices, cached by layout), its image map and the key.
+// The page side: the <img> (?png=devices, a new URL each minute), its image map and the key.
 function devicesDiagram(string $pool, array $m): string {
     $L = devicesLayout($pool, $m);
     $areas = '';
@@ -1243,7 +1243,7 @@ function devicesDiagram(string $pool, array $m): string {
         }
         $areas .= '<area shape="rect" coords="' . "{$f['x']},{$f['y']}," . ($f['x'] + $f['w']) . ',' . ($f['y'] + $f['h']) . '" nohref title="' . h($f['title']) . '" alt="' . h($f['title']) . "\">\n";
     }
-    $src = h(url(['png' => 'devices', 'pool' => $pool, 'v' => cylinderKey($L)]));
+    $src = h(url(['png' => 'devices', 'pool' => $pool, 't' => intdiv(time(), 60)]));
     return "<img src=\"$src\" width=\"{$L['w']}\" height=\"{$L['h']}\" border=\"0\" usemap=\"#devices\" alt=\"Devices of " . h($pool) . "\">\n"
          . "<map name=\"devices\">\n$areas</map>\n";
 }
@@ -1569,6 +1569,12 @@ const CACHE_DAYS = 7;
 
 function cylinderKey(array $c): string { return md5(serialize($c)); }
 
+// Delete cached PNGs unused for CACHE_DAYS (the fast path below touches a file it serves).
+function sweepCache(): void {
+    foreach (glob(CACHE_DIR . '/*.png') ?: [] as $old)
+        if (filemtime($old) < time() - CACHE_DAYS * 86400) @unlink($old);
+}
+
 function sendPng(string $file, bool $immutable): void {
     header('Content-Type: image/png');
     header('Content-Length: ' . filesize($file));
@@ -1599,24 +1605,15 @@ if (($_GET['png'] ?? '') === 'rrd') {
     exit;
 }
 
-// ?png=devices&pool=POOL&v=KEY: the health page's devices diagram, cached by its layout like
-// the cylinder (a request whose key is cached was answered above, before any command ran).
+// ?png=devices&pool=POOL&t=MINUTE: the health page's devices diagram. It shows each disk's
+// busy %, which changes every minute, so it is drawn on each request rather than cached on disk.
 if (($_GET['png'] ?? '') === 'devices') {
     $p = $_GET['pool'] ?? '';
     $m = in_array($p, array_column(rows(ZPOOL, ['list', '-H', '-o', 'name']), 0), true) ? poolModel($p) : null;
     if (!$m || !function_exists('imagepng')) { http_response_code(404); exit; }
-    $L = devicesLayout($p, $m);
-    $key = cylinderKey($L);
-    $file = CACHE_DIR . "/$key.png";
-    $tmp = "$file." . getmypid();
-    if (!is_file($file) && !(is_dir(CACHE_DIR) && is_writable(CACHE_DIR) && imagepng(devicesImage($L), $tmp) && rename($tmp, $file))) {
-        @unlink($tmp);
-        header('Content-Type: image/png');
-        header('Cache-Control: no-cache');
-        imagepng(devicesImage($L));
-        exit;
-    }
-    sendPng($file, ($_GET['v'] ?? '') === $key);
+    header('Content-Type: image/png');
+    header('Cache-Control: max-age=60');            // a new sample arrives once a minute
+    imagepng(devicesImage(devicesLayout($p, $m)));
     exit;
 }
 
@@ -1656,8 +1653,7 @@ if (isset($_GET['png'])) {
     if (!is_file($file)) {
         $tmp = CACHE_DIR . "/.$key." . getmypid();
         if (is_dir(CACHE_DIR) && is_writable(CACHE_DIR) && imagepng(cylinderImage($c), $tmp) && rename($tmp, $file)) {
-            foreach (glob(CACHE_DIR . '/*.png') ?: [] as $old)
-                if (filemtime($old) < time() - CACHE_DAYS * 86400) @unlink($old);
+            sweepCache();
         } else {
             @unlink($tmp);                         // no usable cache: just draw it
             header('Content-Type: image/png');
