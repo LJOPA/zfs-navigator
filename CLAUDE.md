@@ -50,6 +50,10 @@ Check visual changes in the browser too, since the pictures are what matter.
   - **Markup:** layout with tables and attributes (`bgcolor`, `border`, `<font>`, `<tt>`,
     `<small>`). Bars are tables, with an outer one-cell table for the outline (`barFrame()`)
     so there's no divider inside.
+  - **Data tables:** the same idea: `TABLE` … `TABLE_END` wraps a borderless table in a one-cell
+    outline, with a grey (`#e0e0e0`) header row and body rows striped by `bgcolor` via `shade($i)`
+    (`#ffffff` / `#f0f0f0`). The sort/filter script re-stripes the visible rows (`stripe()`).
+    `BOX` is a single boxed cell (health status, `zpool status` output).
   - **CSS:** essentially none; the user wants it minimal.
   - **JavaScript:** ES3 / DOM level 1 only. No arrow functions, `let`/`const`, `forEach`,
     `dataset` or `closest`. It must work in old browsers; one modern line once broke the page.

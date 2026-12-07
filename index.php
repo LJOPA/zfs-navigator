@@ -858,7 +858,19 @@ function td($shown, $key = null, string $align = ''): string {
     return '<td' . $k . ($align ? " align=\"$align\"" : '') . ' nowrap>' . $shown . '</td>';
 }
 
-const TABLE = '<table border="1" cellspacing="0" cellpadding="4" bgcolor="#ffffff"';
+// Data tables: one outline (an outer one-cell table, as in barFrame()), no lines between
+// cells, a grey header row and rows striped with shade(). Open with TABLE plus any attributes
+// and '>', close with TABLE_END. The sort/filter script re-stripes rows after it moves them.
+const TABLE = '<table border="1" cellspacing="0" cellpadding="0"><tr><td>'
+            . '<table border="0" cellspacing="0" cellpadding="4" bgcolor="#ffffff"';
+const TABLE_END = '</table></td></tr></table>';
+// A single boxed cell (the health status, `zpool status` output).
+const BOX = '<table border="1" cellspacing="0" cellpadding="4" bgcolor="#ffffff"';
+
+// Background of the $i-th body row (counting from 0).
+function shade(int $i): string {
+    return $i % 2 ? '#f0f0f0' : '#ffffff';
+}
 
 // --- Pool health ---------------------------------------------------------------------------
 // ?health=POOL: state, operations in progress (scrub/resilver, RAIDZ expansion, removal,
@@ -1485,7 +1497,7 @@ function healthPage(string $pool): string {
     $root = reset($st['vdevs']);
     $ok = $st['state'] === 'ONLINE' && !($st['error_count'] ?? 0);
     ob_start(); ?>
-<?= TABLE ?>>
+<?= BOX ?>>
   <tr><td bgcolor="<?= $ok ? '#c0ffc0' : '#ffc0c0' ?>">
     <font size="+1"><b><?= h($pool) ?> is <font color="<?= stateColour($st['state']) ?>"><?= h($st['state']) ?></font></b></font>
     &nbsp; <?= size($root['alloc_space'] ?? 0) ?> of <?= size($root['total_space'] ?? 0) ?> raw allocated.
@@ -1502,11 +1514,11 @@ function healthPage(string $pool): string {
 <p><i>No scrub, resilver or other operation has run on this pool.</i></p>
 <?php else: ?>
 <?= TABLE ?>>
-<?php foreach ($ops as $op): ?>
-  <tr><td valign="top" nowrap><b><?= $op['title'] ?></b></td>
+<?php foreach (array_values($ops) as $i => $op): ?>
+  <tr bgcolor="<?= shade($i) ?>"><td valign="top" nowrap><b><?= $op['title'] ?></b></td>
     <td><?= $op['frac'] !== null ? progress($op['frac'], $op['seen']) . '<br>' : '' ?><?= implode('<br>', $op['lines']) ?></td></tr>
 <?php endforeach; ?>
-</table>
+<?= TABLE_END ?>
 <?php if (array_filter($ops, fn($o) => $o['seen'] !== null)): ?>
 <p><small>Dark: verified (blocks read and checked). Light: scanned, i.e. found and queued, in the order
    that keeps the disks reading sequentially.</small></p>
@@ -1744,8 +1756,8 @@ foreach ($nav as $v => [$label, $href])
 <h2>Pools</h2>
 <?= TABLE ?>>
   <tr bgcolor="#e0e0e0"><th>Pool</th><th>Health</th><th>Raw size</th><th>Raw allocated</th><th>Raw free</th><th>Free for data</th><th>Capacity</th><th>Frag</th><th>Dedup</th></tr>
-<?php foreach ($pools as [$name, $sz, $alloc, $free, $frag, $cap, $dedup, $health]): ?>
-  <tr>
+<?php foreach (array_values($pools) as $i => [$name, $sz, $alloc, $free, $frag, $cap, $dedup, $health]): ?>
+  <tr bgcolor="<?= shade($i) ?>">
     <td><b><a href="<?= url(['pool' => $name]) ?>"><?= h($name) ?></a></b></td>
     <td><a href="<?= h(url(['health' => $name])) ?>"><font color="<?= $health === 'ONLINE' ? '#008000' : '#ff0000' ?>"><b><?= h($health) ?></b></font></a></td>
     <td align="right"><tt><?= size($sz) ?></tt></td>
@@ -1757,7 +1769,7 @@ foreach ($nav as $v => [$label, $href])
     <td align="right"><tt><?= h($dedup) ?>x</tt></td>
   </tr>
 <?php endforeach; ?>
-</table>
+<?= TABLE_END ?>
 <p><small>Raw figures include parity. Free for data is what new writes can use, after parity and ZFS's reserved slop space.</small></p>
 <?php foreach ($poolNames as $name) echo expansionNote($name); ?>
 
@@ -1770,14 +1782,14 @@ foreach ($nav as $v => [$label, $href])
     <th data-sort="n">Ratio</th><th data-sort="s">Mountpoint</th>
   </tr></thead>
   <tbody>
-<?php foreach ($datasets as [$name, $type, $used, $avail, $refer, $usnap, $ratio, $mnt]):
+<?php foreach (array_values($datasets) as $i => [$name, $type, $used, $avail, $refer, $usnap, $ratio, $mnt]):
     $depth = substr_count($name, '/');
     $raw = rawBytes($name, (float)$used);
     $poolRaw = geo($name)['raw'];
     $pct = $poolRaw > 0 ? 100 * $raw / $poolRaw : 0;
     $realFree = realFree($name, (float)$avail);
     $n = $snapCount[$name] ?? 0; ?>
-  <tr>
+  <tr bgcolor="<?= shade($i) ?>">
     <?= td(str_repeat('&nbsp;&nbsp;&nbsp;&nbsp;', $depth) . '<a href="' . url(['ds' => $name]) . '">' . h($name) . '</a>'
            . ($type === 'volume' ? ' <i>(volume)</i>' : ''), $name) ?>
     <?= td('<tt>' . size($used) . '</tt>', $used, 'right') ?>
@@ -1791,13 +1803,13 @@ foreach ($nav as $v => [$label, $href])
   </tr>
 <?php endforeach; ?>
   </tbody>
-</table>
+<?= TABLE_END ?>
 
 <?php elseif ($view === 'pool'):
     [, $status] = run(ZPOOL, ['status', '-v', $pool]);
     $props = rows(ZPOOL, ['get', '-H', '-o', 'property,value,source', 'all', $pool]); ?>
 <h2>Pool: <?= h($pool) ?></h2>
-<?= TABLE ?>><tr><td><pre><?= h(implode("\n", $status)) ?></pre></td></tr></table>
+<?= BOX ?>><tr><td><pre><?= h(implode("\n", $status)) ?></pre></td></tr></table>
 <?= propTable($props) ?>
 
 <?php elseif ($view === 'ds'):
@@ -1839,13 +1851,13 @@ foreach ($nav as $v => [$label, $href])
 <?php endif; ?></p>
 <?= TABLE ?>>
   <tr bgcolor="#e0e0e0"><th>Interval</th><th>Runs</th><th>Keeps</th><th>Reaches back</th><th>Next run</th><th>Datasets (snapshots now)</th></tr>
-<?php foreach ($sched as $s):
+<?php foreach (array_values($sched) as $i => $s):
     $on = [];
     foreach ($model['lanes'] as $dsn => $lanes)
         foreach ($lanes as $l)
             if ($l['sched'] === $s && $l['on'])
                 $on[] = '<a href="' . h(url(['ds' => $dsn]) . '#snapshots') . '">' . h($dsn) . '</a> (' . count($l['snaps']) . ')'; ?>
-  <tr>
+  <tr bgcolor="<?= shade($i) ?>">
     <td><b><?= h($s['interval']) ?></b><?= $s['pool'] ? ' <i>(' . h($s['pool']) . ' only)</i>' : '' ?></td>
     <td><?= h(cronText($s['fields'])) ?></td>
     <td align="right"><?= $s['keep'] ?></td>
@@ -1854,7 +1866,7 @@ foreach ($nav as $v => [$label, $href])
     <td><?= $on ? implode('<br>', $on) : '<i>none</i>' ?></td>
   </tr>
 <?php endforeach; ?>
-</table>
+<?= TABLE_END ?>
 
 <h3>What each snapshot captured</h3>
 <p><small>One chart per dataset, newest at the top. A snapshot holds the changes made between the
@@ -1876,7 +1888,8 @@ foreach ($nav as $v => [$label, $href])
     usort($next, fn($a, $b) => $a['next'] <=> $b['next']); ?>
 <?= TABLE ?>>
   <tr bgcolor="#e0e0e0"><th>When</th><th>Interval</th><th>Dataset</th><th>Likely outcome</th></tr>
-<?php foreach ($next as $s):
+<?php $i = 0;
+    foreach ($next as $s):
     foreach ($model['lanes'] as $dsn => $lanes):
         foreach ($lanes as $l):
             if ($l['sched'] !== $s || !$l['on']) continue;
@@ -1889,14 +1902,14 @@ foreach ($nav as $v => [$label, $href])
             if ($empty) $what[] = count($empty) . ' empty one' . (count($empty) > 1 ? 's' : '') . ' deleted';
             if ($expire) $what[] = 'expires ' . implode(', ', array_map(fn($sn) => '<tt>' . h(explode('@', $sn['name'], 2)[1]) . '</tt>', $expire));
             else $what[] = 'nothing expires (' . (count($kept) + 1) . ' of ' . $s['keep'] . ')'; ?>
-  <tr>
+  <tr bgcolor="<?= shade($i++) ?>">
     <td nowrap><tt><?= date('D H:i', $s['next']) ?></tt></td>
     <td><?= h($s['interval']) ?></td>
     <td><a href="<?= h(url(['ds' => $dsn]) . '#snapshots') ?>"><?= h($dsn) ?></a></td>
     <td><?= implode('; ', $what) ?></td>
   </tr>
 <?php endforeach; endforeach; endforeach; ?>
-</table>
+<?= TABLE_END ?>
 <?php endif; ?>
 
 <?php elseif ($view === 'health'): ?>
@@ -1935,15 +1948,15 @@ function propTable(array $props): string {
 <?= TABLE ?> class="sortable" data-group="props">
   <thead><tr bgcolor="#e0e0e0"><th data-sort="s">Property</th><th data-sort="s">Value</th><th data-sort="s">Source</th></tr></thead>
   <tbody>
-<?php foreach ($list as [$name, $val, $src]): ?>
-  <tr>
+<?php foreach ($list as $i => [$name, $val, $src]): ?>
+  <tr bgcolor="<?= shade($i) ?>">
     <td><?= h($name) ?></td>
     <td><tt><?= h($val) ?></tt></td>
     <td><?= h($src) ?></td>
   </tr>
 <?php endforeach; ?>
   </tbody>
-</table>
+<?= TABLE_END ?>
 <?php endforeach;
     return ob_get_clean();
 }
@@ -1956,10 +1969,10 @@ function snapTable(array $list): string {
     <th data-sort="s">Snapshot</th><th data-sort="n">Holds</th><th data-sort="n">Unique</th><th data-sort="n">Refer</th><th data-sort="n">Created</th>
   </tr></thead>
   <tbody>
-<?php foreach ($list as [$name, $used, $refer, $ctime]):
+<?php foreach ($list as $i => [$name, $used, $refer, $ctime]):
     $sn = explode('@', $name, 2)[1];
     $held = $GLOBALS['HELD'][$name] ?? 0; ?>
-  <tr>
+  <tr bgcolor="<?= shade($i) ?>">
     <?= td('<tt>' . h($sn) . '</tt>', $sn) ?>
     <?= td('<tt>' . size($held) . '</tt>', $held, 'right') ?>
     <?= td('<tt>' . size($used) . '</tt>', $used, 'right') ?>
@@ -1968,7 +1981,7 @@ function snapTable(array $list): string {
   </tr>
 <?php endforeach; ?>
   </tbody>
-</table>
+<?= TABLE_END ?>
 <?php return ob_get_clean();
 }
 ?>
@@ -1977,6 +1990,14 @@ function snapTable(array $list): string {
 // Click a header to sort; type to filter. Old-style JavaScript (ES3, DOM level 1)
 // so it runs in old browsers too: no arrows, let/const, forEach, closest or dataset.
 function cellText(el) { return typeof el.textContent == 'string' ? el.textContent : el.innerText; }
+
+// Shade the visible rows alternately again, as shade() does in PHP.
+function stripe(tb) {
+  var j, n = 0;
+  for (j = 0; j < tb.rows.length; j++)
+    if (tb.rows[j].style.display != 'none')
+      tb.rows[j].setAttribute('bgcolor', n++ % 2 ? '#f0f0f0' : '#ffffff');
+}
 
 function sortKey(row, i, num) {
   var c = row.cells[i], k = c.getAttribute('data-k');
@@ -2006,6 +2027,7 @@ function sortBy(th) {
     return (x > y ? 1 : x < y ? -1 : 0) * dir;
   });
   for (j = 0; j < rows.length; j++) tb.appendChild(rows[j]);
+  stripe(tb);
 }
 
 function filterRows(group, q) {
@@ -2017,6 +2039,7 @@ function filterRows(group, q) {
     var rows = tables[t].tBodies[0].rows;
     for (j = 0; j < rows.length; j++)
       rows[j].style.display = q && cellText(rows[j]).toLowerCase().indexOf(q) < 0 ? 'none' : '';
+    stripe(tables[t].tBodies[0]);
   }
 }
 
