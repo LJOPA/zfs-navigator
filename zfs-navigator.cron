@@ -1,3 +1,0 @@
-# ZFS Navigator: sample pool and disk I/O into RRD files in /var/db/zfs-navigator for the health page's
-# graphs. Install as /usr/local/etc/cron.d/zfs-navigator; each run takes about 50 seconds.
-* * * * *	www	/usr/local/bin/php /usr/local/libexec/zfs-navigator/collect.php

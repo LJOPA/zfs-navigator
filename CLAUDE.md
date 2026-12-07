@@ -16,12 +16,16 @@ serials out of committed files.
 
 ## Commands
 
-There may be no PHP on the machine you edit on, so lint and test on the FreeBSD host (HOST
-below, as `user@host`). `deploy.sh` lint-checks before it installs anything:
+There may be no PHP on the machine you edit on, so build, lint and test on the FreeBSD host
+(HOST below, as `user@host`). It installs as a package built by `packaging/build-pkg.sh`, which
+lint-checks every PHP file first. To try the working tree (tracked and new files) on the host:
 
 ```sh
-./deploy.sh HOST            # lint + install the pages, lib/ and collect.php
-./deploy.sh HOST --setup    # also dirs, lighttpd include, cron, restart
+# build the package there from this checkout's files:
+git ls-files -co --exclude-standard | tar cf - -T - | ssh HOST \
+  'rm -rf /tmp/zn-build && mkdir /tmp/zn-build && tar xf - -C /tmp/zn-build && /tmp/zn-build/packaging/build-pkg.sh'
+# install it (-f reinstalls the same version):
+ssh HOST 'doas pkg install -fy /tmp/zn-build/dist/zfs-navigator-$(cat /tmp/zn-build/VERSION).pkg'
 # check every page for PHP errors after a change (POOL and DATASET from that host):
 for p in '' 'health.php?pool=POOL' schedule.php 'dataset.php?ds=DATASET' 'pool.php?pool=POOL'; do
   curl -s "http://HOST/zfs/$p" | grep -ciE '<b>(warning|fatal|notice|deprecated)'; done
@@ -35,8 +39,15 @@ ssh HOST 'doas -u www ls -lt /var/cache/zfs-navigator'
 
 Ask before creating a remote or pushing.
 
-**Versions** stay below 1.0 for now: tags are `v0.MINOR.PATCH`, a new feature or a change in
-behaviour bumps MINOR, a fix bumps PATCH. Don't tag or call anything 1.0 until the user says so.
+**Versions** stay below 1.0 for now: `VERSION` holds it (the build refuses anything else) and
+tags are `v` + `VERSION`. A new feature or a change in behaviour bumps MINOR, a fix bumps PATCH.
+Don't tag or call anything 1.0 until the user says so.
+
+**Packaging** (`packaging/`): `build-pkg.sh` stages the files under `/usr/local/www/zfs-navigator`,
+`/usr/local/libexec/zfs-navigator` and `/usr/local/etc`, generates the packing list and manifest,
+and runs `pkg create`. `zfs-navigator.conf` (lighttpd: alias `/zfs/`, php-cgi for `/zfs/` only) and
+`zfs-navigator.cron` are templates (`%%PREFIX%%`, `%%WWWDIR%%`) installed as `@config` files. New
+`lib/*.php` files are picked up automatically; a new page must be added to `PAGES` in the script. Use `@config`, not `@sample`: plain `pkg create` has no ports-tree keywords.
 
 To try a picture against made-up data (say, vdev types the real pool doesn't have), copy
 `lib/` to the NAS and load it from a CLI script with `define('ZFSNAV', 1); require 'lib/all.php';`.

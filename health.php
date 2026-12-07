@@ -85,7 +85,7 @@ function healthPage(string $pool): string {
 <?php endforeach;
     if (!$shown): ?>
 <p><i>No history yet: <tt>collect.php</tt> records it once a minute into <tt><?= RRD_DIR ?></tt>, run from
-   cron (<tt>zfs-navigator.cron</tt>). Is it installed?</i></p>
+   cron (<tt>/usr/local/etc/cron.d/zfs-navigator</tt>, installed by the package). Is it there?</i></p>
 <?php endif;
     return ob_get_clean();
 }

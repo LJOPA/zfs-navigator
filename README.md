@@ -49,35 +49,44 @@ FreeBSD with OpenZFS 2.3 or later (for `zpool status -j`), and these packages:
 pkg install lighttpd php84 php84-gd rrdtool
 ```
 
-PHP needs no extensions beyond the base set and GD; `ctype` is not required. RRDtool is only
-needed for the health page's graphs, and the rest works without it.
+PHP needs no extensions beyond the base set and GD; `ctype` is not required. The package
+depends on all four (RRDtool is used by the collector and the health page's graphs).
 
 ## Install
 
-From a checkout, with ssh access to the host and `doas` there:
+ZFS Navigator installs as a FreeBSD package. Build it on a FreeBSD host that has the packages
+above, from a checkout:
 
 ```sh
-./deploy.sh HOST --setup   # first time: directories, lighttpd include, cron entry
-./deploy.sh HOST           # afterwards: just the code
+packaging/build-pkg.sh                        # lint-checks, then writes dist/zfs-navigator-VERSION.pkg
+pkg install ./dist/zfs-navigator-*.pkg        # as root
 ```
 
-Or by hand, on the host:
+The package installs:
 
-| File | Installed as |
+| Path | What |
 |---|---|
-| `index.php`, `dataset.php`, `pool.php`, `health.php`, `schedule.php` | `/usr/local/www/data/zfs/` (lighttpd's document root is `/usr/local/www/data`) |
-| `lib/*.php` | `/usr/local/www/data/zfs/lib/` (shared includes; requested directly they answer 404) |
-| `collect.php` | `/usr/local/libexec/zfs-navigator/collect.php` |
-| `zfs-navigator.conf` | `/usr/local/etc/lighttpd/conf.d/zfs-navigator.conf`, then add `include "/usr/local/etc/lighttpd/conf.d/zfs-navigator.conf"` to `lighttpd.conf` and restart lighttpd |
-| `zfs-navigator.cron` | `/usr/local/etc/cron.d/zfs-navigator` |
+| `/usr/local/www/zfs-navigator/` | the pages (`index.php`, `dataset.php`, `pool.php`, `health.php`, `schedule.php`) and `lib/` (shared includes; requested directly they answer 404) |
+| `/usr/local/libexec/zfs-navigator/collect.php` | the collector |
+| `/usr/local/etc/cron.d/zfs-navigator` | runs the collector every minute as `www` (active at once) |
+| `/usr/local/etc/lighttpd/conf.d/zfs-navigator.conf` | serves the pages at `/zfs/` (not enabled until you do, below) |
+| `/var/cache/zfs-navigator` | owned by `www`, mode 750: rendered PNGs |
+| `/var/db/zfs-navigator` | owned by `www`: the RRD files (kept on deinstall) |
 
-Then create the two working directories:
+Both config files are marked as such, so local edits survive upgrades. Then enable the lighttpd
+config, which also sets up PHP (php-cgi) for `/zfs/` only:
 
-- `/var/cache/zfs-navigator`: owned by `www`, mode 750. Rendered PNGs go here.
-- `/var/db/zfs-navigator`: owned by `www`. The RRD files go here.
+```sh
+mkdir -p /usr/local/etc/lighttpd/conf-enabled
+ln -s ../conf.d/zfs-navigator.conf /usr/local/etc/lighttpd/conf-enabled/
+service lighttpd restart
+```
 
-The app is then at `http://HOST/zfs/`. Links from older versions (`?ds=`, `?pool=`, `?health=`,
-`?schedule`) redirect to the matching page.
+(lighttpd's stock `lighttpd.conf` includes `conf-enabled/*.conf`; an `include` line for the file
+in `lighttpd.conf` works too.) The app is then at `http://HOST/zfs/`. Links from older
+versions (`?ds=`, `?pool=`, `?health=`, `?schedule`) redirect to the matching page.
+
+Versions stay below 1.0 for now; `VERSION` holds the current one.
 
 There is **no authentication**. The page shows device serials and dataset names. Put it behind
 lighttpd auth or a firewall if the network isn't trusted.
@@ -116,3 +125,13 @@ years. That is about 1.5 MB per file, and it never grows.
   the front bays of a QNAP TS-669. Change it for other hardware. Disks not in the table are
   labelled by controller channel.
 - **SMART:** SMART data needs root, so it isn't shown.
+
+## License
+
+Copyright (C) 2026 Luke Opalinski
+
+ZFS Navigator is free software: you can redistribute it and/or modify it under the terms of
+the GNU General Public License as published by the Free Software Foundation, either version 3
+of the License, or (at your option) any later version. It is distributed in the hope that it
+will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.

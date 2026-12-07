@@ -1,0 +1,3 @@
+# ZFS Navigator: sample pool and disk I/O into RRD files in /var/db/zfs-navigator for the
+# health page's graphs. Each run takes about 50 seconds.
+* * * * *	www	%%PREFIX%%/bin/php %%PREFIX%%/libexec/zfs-navigator/collect.php
