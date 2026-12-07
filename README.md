@@ -100,11 +100,12 @@ years. That is about 1.5 MB per file, and it never grows.
 
 ## Caching
 
-- **Cached:** the space cylinders and the devices diagram are PNGs drawn with GD and kept in
-  `/var/cache/zfs-navigator`. The cache key is a hash of the exact picture, so an unchanged picture is
-  served straight from disk. Files unused for 7 days are deleted.
-- **Not cached:** snapshot coverage charts and RRD graphs are drawn on each request, because
-  they move with the clock.
+- **Cached:** the space cylinders are PNGs drawn with GD and kept in `/var/cache/zfs-navigator`.
+  The cache key is a hash of the exact picture, so an unchanged picture is served straight from
+  disk. Files unused for 7 days are deleted.
+- **Not cached:** the devices diagram, snapshot coverage charts and RRD graphs are drawn on each
+  request, because they move with the clock (the devices diagram shows each disk's busy %). The
+  browser may keep the devices diagram and RRD graphs for a minute.
 
 ## Hardware notes
 
