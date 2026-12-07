@@ -1413,7 +1413,7 @@ function poolOperations(array $st): array {
         }
     }
     if ($e = $st['raidz_expand_stats'] ?? null) {
-        $name = $e['name'] ?? 'raidz';
+        $name = h($e['name'] ?? 'raidz');
         if ($e['state'] === 'EXPANDING') {
             $elapsed = max(1, $now - $e['start_time']);
             $r = $e['reflowed'] / $elapsed;
@@ -1439,7 +1439,7 @@ function poolOperations(array $st): array {
         foreach (['init' => ['Initializing', 'initialized', 'to_initialize'], 'trim' => ['Trimming', 'trimmed', 'to_trim']] as $k => [$verb, $done, $est])
             if (in_array($v["{$k}_state"] ?? '', ['ACTIVE', 'SUSPENDED'], true)) {
                 $frac = isset($v[$done], $v[$est]) && $v[$est] > 0 ? $v[$done] / $v[$est] : null;
-                $add("$verb {$v['name']}" . ($v["{$k}_state"] === 'SUSPENDED' ? ' (suspended)' : ''), $frac,
+                $add("$verb " . h($v['name']) .($v["{$k}_state"] === 'SUSPENDED' ? ' (suspended)' : ''), $frac,
                      isset($v[$done]) ? ['Done ' . size($v[$done]) . (isset($v[$est]) ? ' of ' . size($v[$est]) : '') . '.'] : [], true);
             }
         foreach ($v['vdevs'] ?? [] as $c) $walk($c);
