@@ -1,7 +1,7 @@
 #!/bin/sh
 # Copy ZFS Navigator to a FreeBSD host and install it there (needs ssh access and doas).
 #
-#   ./deploy.sh HOST           install index.php and collect.php (lint-checked first)
+#   ./deploy.sh HOST           install the pages, lib/ and collect.php (each lint-checked first)
 #   ./deploy.sh HOST --setup   also create the cache/data directories, install the lighttpd
 #                              include and the cron entry, hook the include into
 #                              lighttpd.conf if it isn't already, and restart lighttpd
@@ -14,20 +14,27 @@ HOST=$1
 SETUP=${2:-}
 cd "$(dirname "$0")"
 
-TMP=/tmp/zfs-navigator-deploy.$$
-ssh "$HOST" "mkdir -p $TMP"
-scp -q index.php collect.php zfs-navigator.conf zfs-navigator.cron "$HOST:$TMP/"
+# The web app: one file per page, and the shared includes in lib/.
+PAGES="index.php dataset.php pool.php health.php schedule.php"
+LIBS="lib/*.php"
 
-ssh "$HOST" "TMP=$TMP SETUP='$SETUP' sh -s" <<'EOF'
+TMP=/tmp/zfs-navigator-deploy.$$
+ssh "$HOST" "mkdir -p $TMP/lib"
+scp -q $PAGES collect.php zfs-navigator.conf zfs-navigator.cron "$HOST:$TMP/"
+scp -q $LIBS "$HOST:$TMP/lib/"
+
+ssh "$HOST" "TMP=$TMP SETUP='$SETUP' PAGES='$PAGES' sh -s" <<'EOF'
 set -eu
 trap 'rm -rf "$TMP"' EXIT
 cd "$TMP"
-php -l index.php >/dev/null
-php -l collect.php >/dev/null
-doas install -d -m 755 /usr/local/www/data/zfs /usr/local/libexec/zfs-navigator
-doas install -m 644 -o root -g wheel index.php /usr/local/www/data/zfs/index.php
+for f in $PAGES lib/*.php collect.php; do php -l "$f" >/dev/null; done
+WEB=/usr/local/www/data/zfs
+doas install -d -m 755 $WEB $WEB/lib /usr/local/libexec/zfs-navigator
+for f in $PAGES; do doas install -m 644 -o root -g wheel "$f" "$WEB/$f"; done
+doas rm -f $WEB/lib/*.php                     # no stale includes from an older version
+for f in lib/*.php; do doas install -m 644 -o root -g wheel "$f" "$WEB/$f"; done
 doas install -m 644 -o root -g wheel collect.php /usr/local/libexec/zfs-navigator/collect.php
-echo "installed index.php and collect.php"
+echo "installed $PAGES, lib/ and collect.php"
 
 if [ "$SETUP" = --setup ]; then
     doas install -d -m 750 -o www -g www /var/cache/zfs-navigator

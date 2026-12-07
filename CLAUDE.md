@@ -4,8 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-ZFS Navigator, a read-only ZFS web browser for FreeBSD: `index.php` (the whole web app, served by lighttpd
-via php-cgi) and `collect.php` (a per-minute cron job filling RRD files for the health
+ZFS Navigator, a read-only ZFS web browser for FreeBSD: a PHP file per page (`index.php`,
+`dataset.php`, `pool.php`, `health.php`, `schedule.php`) sharing includes in `lib/`, served by
+lighttpd via php-cgi, and `collect.php` (a per-minute cron job filling RRD files for the health
 page's graphs). README.md covers the pages, install and data collection. It targets FreeBSD
 with OpenZFS 2.3+, PHP 8.4, lighttpd and RRDtool; the bay map (`BAYS`) is for a QNAP TS-669.
 
@@ -19,11 +20,11 @@ There may be no PHP on the machine you edit on, so lint and test on the FreeBSD 
 below, as `user@host`). `deploy.sh` lint-checks before it installs anything:
 
 ```sh
-./deploy.sh HOST            # lint + install index.php and collect.php
+./deploy.sh HOST            # lint + install the pages, lib/ and collect.php
 ./deploy.sh HOST --setup    # also dirs, lighttpd include, cron, restart
-# check every view for PHP errors after a change (POOL and DATASET from that host):
-for q in '' 'health=POOL' 'schedule=' 'ds=DATASET' 'pool=POOL'; do
-  curl -s "http://HOST/zfs/?$q" | grep -ciE '<b>(warning|fatal|notice|deprecated)'; done
+# check every page for PHP errors after a change (POOL and DATASET from that host):
+for p in '' 'health.php?pool=POOL' schedule.php 'dataset.php?ds=DATASET' 'pool.php?pool=POOL'; do
+  curl -s "http://HOST/zfs/$p" | grep -ciE '<b>(warning|fatal|notice|deprecated)'; done
 # run the collector by hand (takes ~50 s):
 ssh HOST 'doas -u www php /usr/local/libexec/zfs-navigator/collect.php'
 # is cron collecting? the two numbers should be within ~60 s:
@@ -35,8 +36,8 @@ ssh HOST 'doas -u www ls -lt /var/cache/zfs-navigator'
 Ask before creating a remote or pushing.
 
 To try a picture against made-up data (say, vdev types the real pool doesn't have), copy
-`index.php` to the NAS and include it from a CLI script with `$_GET = ['schedule' => '']`
-inside `ob_start()`/`ob_end_clean()`. That defines every function. Then build a fake model
+`lib/` to the NAS and load it from a CLI script with `define('ZFSNAV', 1); require 'lib/all.php';`.
+That defines every function and runs no zfs command. Then build a fake model
 and call e.g. `devicesImage(devicesLayout(...))` into a file. Run it as `www`, and delete the
 output afterwards with `doas -u www rm`.
 
@@ -111,22 +112,37 @@ Keep these unless the user changes them:
 - A configurable bay map (`BAYS` is hard-coded for the TS-669).
 - README screenshots.
 
-## Layout of index.php
+## Layout of the files
 
-Sections, in order:
+Pages (each does `define('ZFSNAV', 1)`, requires `lib/all.php` and `lib/data.php`, sets `$view`,
+then requires `lib/header.php`, prints its body and requires `lib/footer.php`):
 
-1. Helpers and settings.
-2. The cylinder (layout, column-run renderer, image map).
-3. Space accounting and RAIDZ expansion.
-4. Snapshot schedule (cron parsing of zfstools lines, coverage charts).
-5. Pool health:
+- `index.php`: Pools & Datasets, and every `?png=` picture (cylinder, devices, coverage, rrd).
+  The cached-cylinder fast path answers before `lib/data.php` runs any zfs command. It also
+  redirects the old single-file URLs (`?ds=`, `?pool=`, `?health=`, `?schedule`) to the pages.
+- `dataset.php?ds=NAME`, `pool.php?pool=NAME`, `health.php?pool=NAME` (`healthPage()`, `&r=`,
+  `&every=`), `schedule.php`.
+- Links between pages go through `pageUrl('dataset.php', [...])`; pictures through
+  `pageUrl('./', ['png' => ...])`. `url()` is for links to the same page.
+
+Includes in `lib/` (each starts by answering 404 unless `ZFSNAV` is defined), in load order:
+
+1. `all.php`: requires the rest of the shared code below.
+2. `common.php`: helpers and settings (the `?name=value` redirect back to the same page).
+3. `tables.php`: `td()`, `TABLE`/`TABLE_END`/`BOX`, `shade()`, `propTable`/`snapTable`.
+4. `cylinder.php`: the cylinder (layout, column-run renderer, image map) and the PNG cache.
+5. `space.php`: space accounting and RAIDZ expansion.
+6. `schedule.php`: snapshot schedule (cron parsing of zfstools lines, coverage charts).
+7. `health.php`: pool health:
    - status/operations (`poolStatus` = `zpool status -j`, `poolOperations`)
    - disk info from `geom disk list`, `glabel`, `/var/run/dmesg.boot`
    - `BAYS` map
-6. Devices diagram (`poolModel` → `devicesLayout` → `devicesImage`, `devicesDiagram`).
-7. I/O history (RRD helpers, `graphArgs`, `OP_SHADES`).
-8. The PNG cache and the `?png=` endpoints, the data loading, then the views (`$view`) and
-   `propTable`/`snapTable` plus the sort/filter script.
+8. `devices.php`: devices diagram (`poolModel` → `devicesLayout` → `devicesImage`, `devicesDiagram`).
+9. `rrd.php`: I/O history (RRD helpers, `graphArgs`, `OP_SHADES`).
+
+Loaded separately: `data.php` (the zfs/zpool data every page uses: `$pools`, `$datasets`,
+`$GEO`, `$snaps`, `$HELD`), `header.php` (head, top bar, sidebar) and `footer.php` (footer line
+and the sort/filter script).
 
 ## RRD files (collect.php)
 

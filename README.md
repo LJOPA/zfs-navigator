@@ -1,26 +1,27 @@
 # ZFS Navigator
 
 ZFS Navigator is a small, read-only web browser for ZFS on FreeBSD: pool sizes and health, datasets, their
-properties and snapshots, the snapshot schedule, and I/O history. It is one PHP file served by
-lighttpd, plus a once-a-minute collector for the graphs. The look is deliberately 1990s: plain
-HTML attributes, almost no CSS, and old-style JavaScript, so it works in old browsers too.
+properties and snapshots, the snapshot schedule, and I/O history. It is a PHP file per page,
+with shared includes in `lib/`, served by lighttpd, plus a once-a-minute collector for the
+graphs. The look is deliberately 1990s: plain HTML attributes, almost no CSS, and old-style
+JavaScript, so it works in old browsers too.
 
 It only ever runs `zpool list/status/get/iostat` and `zfs list/get`; it never changes anything.
 
 ## Pages
 
-- **Pools & Datasets** (the home page)
+- **Pools & Datasets** (`index.php`, the home page)
   - **Cylinder:** each pool drawn as a cylinder, with child datasets as sections and snapshot
     space as dithered bands, grouped by frequency or age.
   - **Pools table:** raw sizes, real free space after RAIDZ expansion, capacity.
   - **Datasets table:** each dataset's share of the pool.
-- **A dataset** (`?ds=NAME`)
+- **A dataset** (`dataset.php?ds=NAME`)
   - **Cylinder:** its children, if it has any.
   - **Snapshots:** each snapshot with **Holds** and **Unique** space. Holds attributes old data
     to the youngest snapshot that still references it.
   - **Properties:** split into "configured here" and "inherited & defaults".
-- **A pool** (`?pool=NAME`): `zpool status` and its properties.
-- **Health of a pool** (`?health=NAME`)
+- **A pool** (`pool.php?pool=NAME`): `zpool status` and its properties.
+- **Health of a pool** (`health.php?pool=NAME`)
   - **Status:** the pool's state.
   - **Operations:** progress and time left for scrub, resilver, RAIDZ expansion, removal, trim
     and initialize.
@@ -29,7 +30,7 @@ It only ever runs `zpool list/status/get/iostat` and `zfs list/get`; it never ch
     state, errors and busy %.
   - **Graphs:** RRDtool graphs of pool and per-disk I/O over an hour to a year, shaded where a
     pool operation was running.
-- **Snapshot schedule** (`?schedule`)
+- **Snapshot schedule** (`schedule.php`)
   - **Schedule:** the zfstools schedule read from cron.
   - **Coverage charts:** one per dataset, showing how far back each snapshot's changes go.
   - **Coming up:** the next snapshots due.
@@ -64,7 +65,8 @@ Or by hand, on the host:
 
 | File | Installed as |
 |---|---|
-| `index.php` | `/usr/local/www/data/zfs/index.php` (lighttpd's document root is `/usr/local/www/data`) |
+| `index.php`, `dataset.php`, `pool.php`, `health.php`, `schedule.php` | `/usr/local/www/data/zfs/` (lighttpd's document root is `/usr/local/www/data`) |
+| `lib/*.php` | `/usr/local/www/data/zfs/lib/` (shared includes; requested directly they answer 404) |
 | `collect.php` | `/usr/local/libexec/zfs-navigator/collect.php` |
 | `zfs-navigator.conf` | `/usr/local/etc/lighttpd/conf.d/zfs-navigator.conf`, then add `include "/usr/local/etc/lighttpd/conf.d/zfs-navigator.conf"` to `lighttpd.conf` and restart lighttpd |
 | `zfs-navigator.cron` | `/usr/local/etc/cron.d/zfs-navigator` |
@@ -74,7 +76,8 @@ Then create the two working directories:
 - `/var/cache/zfs-navigator`: owned by `www`, mode 750. Rendered PNGs go here.
 - `/var/db/zfs-navigator`: owned by `www`. The RRD files go here.
 
-The app is then at `http://HOST/zfs/`.
+The app is then at `http://HOST/zfs/`. Links from older versions (`?ds=`, `?pool=`, `?health=`,
+`?schedule`) redirect to the matching page.
 
 There is **no authentication**. The page shows device serials and dataset names. Put it behind
 lighttpd auth or a firewall if the network isn't trusted.
@@ -109,7 +112,7 @@ years. That is about 1.5 MB per file, and it never grows.
 
 ## Hardware notes
 
-- **Bay numbers:** these come from the `BAYS` table in `index.php`, which maps AHCI channels to
+- **Bay numbers:** these come from the `BAYS` table in `lib/health.php`, which maps AHCI channels to
   the front bays of a QNAP TS-669. Change it for other hardware. Disks not in the table are
   labelled by controller channel.
 - **SMART:** SMART data needs root, so it isn't shown.
