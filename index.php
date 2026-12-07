@@ -19,6 +19,10 @@ function rows(string $bin, array $args): array {
 
 function h($s): string { return htmlspecialchars((string)$s, ENT_QUOTES); }
 
+// Every parameter is a plain string: drop arrays (?r[]=x), which would otherwise reach code
+// expecting strings and end in a TypeError.
+$_GET = array_filter($_GET, 'is_string');
+
 // Display settings, each picked with ?name=value, kept in a zfs<name> cookie (first value is
 // the default), then redirected away so the URL stays clean:
 //   units:   1024 = binary prefixes (IEC: KiB, GiB…), 1000 = decimal prefixes (SI: kB, GB…)
