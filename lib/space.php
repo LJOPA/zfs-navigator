@@ -106,13 +106,13 @@ function expansionNote(string $pool): string {
         $parts[] = h($e['name']) . ' was expanded' . ($e['from'] ? " from {$e['from']}" : '') . " to {$e['to']} disks";
     $e = $g['expanded'][0];
     $s = fn($b) => str_replace('&nbsp;', ' ', size($b));
-    return '<p><small><b>RAIDZ expansion:</b> in ' . h($pool) . ', ' . implode('; ', $parts) . '. '
+    return note('<b>RAIDZ expansion:</b> in ' . h($pool) . ', ' . implode('; ', $parts) . '. '
          . sprintf('ZFS still counts all space at the old data share (%.1f%% of raw) and so reports %s free, '
                  . 'but new data is stored at the current share (%.1f%%), so about <b>%s</b> is really free. ',
                    100 * $e['old'], $s($g['zfsFree']), 100 * $e['new'], $s($g['free']))
          . sprintf('Dataset sizes are ZFS\'s own figures, which count data written since the expansion about %.0f%% low. ',
                    100 * (1 - $e['old'] / $e['new']))
-         . 'Shares and chart sizes use raw disk space, which is exact.</small></p>';
+         . 'Shares and chart sizes use raw disk space, which is exact.');
 }
 
 // Dataset colours, shared by the cylinder and the coverage charts: siblings (children of one parent)

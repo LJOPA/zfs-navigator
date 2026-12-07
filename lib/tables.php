@@ -35,10 +35,21 @@ function dsIcon(string $name): string {
     return icon(!str_contains($name, '/') ? 'root16' : ($type === 'volume' ? 'volume16' : 'fs16'));
 }
 
-// A section's title bar: a large icon and the title (HTML) in white on a colour.
+// A section's title bar: a large icon and the title (HTML) in white on a colour. Its margins
+// (class "bar" in header.php) give the same space above and below whatever is next to it.
 function sectionBar(string $title, string $icon, string $colour): string {
-    return "<br><table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"5\" bgcolor=\"$colour\"><tr>"
-         . '<td width="32">' . icon($icon, 32) . "</td><td><font color=\"#ffffff\" size=\"5\"><b><i>$title</i></b></font></td></tr></table><br>";
+    return "<table class=\"bar\" width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"5\" bgcolor=\"$colour\"><tr>"
+         . '<td width="32">' . icon($icon, 32) . "</td><td><font color=\"#ffffff\" size=\"5\"><b><i>$title</i></b></font></td></tr></table>";
+}
+
+// A heading within a section (HTML), e.g. one per dataset or graph group.
+function subHead(string $html): string {
+    return "<p><font size=\"3\"><b>$html</b></font></p>";
+}
+
+// An explanatory paragraph (HTML), kept to a readable width.
+function note(string $html): string {
+    return "<p class=\"note\">$html</p>";
 }
 
 // Properties in two tables: set here (local or received) first, then inherited and defaults.

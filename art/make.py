@@ -300,22 +300,23 @@ def tinted(photo_name, box, tint, w, h, photo_w, gamma=1.0):
     return out
 
 
-def lettering(text, colour, w, h):
+def lettering(text, colour, w, h, scale=1):
     """The name as w by h RGBA pixels (premultiplied), from label.swift."""
-    data = subprocess.run(['swift', os.path.join(HERE, 'label.swift'), str(w), str(h), colour, text],
+    data = subprocess.run(['swift', os.path.join(HERE, 'label.swift'), str(w), str(h), colour, text, str(scale)],
                           check=True, capture_output=True).stdout
     return [[data[(y * w + x) * 4:(y * w + x) * 4 + 4] for x in range(w)] for y in range(h)]
 
 
-def button(name, picture, text, tint, pressed):
+def button(name, picture, text, tint, pressed, s=1):
     """A whole button in its own colour, a cushion in the CompuServe 3.0 manner: the picture
     fills it, rounded at the corners inside a dark hairline, its edges swelling up softly (lit
     from the top left, shaded at the bottom right), the name lettered on it. Pressed in (the
-    current page), the cushion turns into a dimple and the name moves a pixel and goes yellow."""
+    current page), the cushion turns into a dimple and the name moves a pixel and goes yellow.
+    s is the scale: a picture s times the size gives the same button with s times the pixels."""
     h, w = len(picture), len(picture[0])
     hex_of = lambda c: '#%02x%02x%02x' % tuple(int(round(v)) for v in c)
     line = tuple(c // 5 for c in base.rgb(tint))
-    radius, swell = 5, 7                       # corner radius; how far in the edges rise
+    radius, swell = 5 * s, 7 * s               # corner radius; how far in the edges rise
 
     def inside(x, y):
         """How far (x, y) is inside the rounded outline, in pixels; negative outside."""
@@ -330,21 +331,22 @@ def button(name, picture, text, tint, pressed):
         return 1 - (1 - d) ** 2                # steep at the rim, flat in the middle
 
     p = base.Pic(w, h, hex_of(line))
-    move = 1 if pressed else 0
-    words = lettering(text, 'ffff00' if pressed else 'ffffff', w - 8, h - 8)
+    move = s if pressed else 0
+    pad = 4 * s
+    words = lettering(text, 'ffff00' if pressed else 'ffffff', w - 2 * pad, h - 2 * pad, s)
     for y in range(h):
         for x in range(w):
-            d = inside(x, y)
+            d = inside(x, y) / s                # in button pixels, so the hairline stays one wide
             if d < .5:
                 continue                       # the hairline and the corners outside it
-            light = (height(x + .5, y) - height(x - .5, y) + height(x, y + .5) - height(x, y - .5)) * 2.4
+            light = (height(x + .5, y) - height(x - .5, y) + height(x, y + .5) - height(x, y - .5)) * 2.4 * s
             if pressed:
                 light = -light * .9
             c = picture[y][x]
             c = tuple(v + (255 - v) * light if light > 0 else v * (1 + light) for v in c)
             c = tuple(min(255, max(0, v)) for v in c)
-            wx, wy = x - 4 - move, y - 4 - move
-            if 0 <= wx < w - 8 and 0 <= wy < h - 8:
+            wx, wy = x - pad - move, y - pad - move
+            if 0 <= wx < w - 2 * pad and 0 <= wy < h - 2 * pad:
                 r, g, b, a = words[wy][wx]
                 c = tuple(min(255, top + under * (255 - a) / 255) for top, under in zip((r, g, b), c))
             if d < 1.5:                        # soften the rounded edge into the hairline
@@ -376,8 +378,8 @@ def paper():
     p = base.Pic(size, size)
     for y in range(size):
         for x in range(size):
-            v = 205 + 7 * broad(x, y) + 9 * fine(x, y) + chance.uniform(-9, 9)
-            v = int(min(224, max(184, v)) // 6 * 6)
+            v = 207 + 4 * broad(x, y) + 5 * fine(x, y) + chance.uniform(-5, 5)   # quiet behind text
+            v = int(min(218, max(196, v)) // 4 * 4)
             p.dot(x, y, '#%02x%02x%02x' % (v, v, v))
     p.save('paper')
 
@@ -461,6 +463,7 @@ if __name__ == '__main__':
     paper()
     banner()
     for name, text, source, box, tint, gamma in BUTTONS:
-        picture = tinted(source, box, tint, BUTTON_W, BUTTON_H, PHOTO_W, gamma)
-        button(name, picture, text, tint, False)
-        button(name + '-on', picture, text, tint, True)
+        for s, suffix in ((1, ''), (2, '-2x')):        # and twice the size, for sharp screens
+            picture = tinted(source, box, tint, BUTTON_W * s, BUTTON_H * s, PHOTO_W * s, gamma)
+            button(name + suffix, picture, text, tint, False, s)
+            button(name + '-on' + suffix, picture, text, tint, True, s)

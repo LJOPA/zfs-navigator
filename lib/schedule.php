@@ -205,7 +205,7 @@ function coverageLayout(string $ds, array $snaps, array $datasets): ?array {
     }
     unset($r);
     arsort($legend);
-    $x0 = 150; $pw = 520; $top = 24; $rowH = 16;
+    $x0 = 150; $pw = 480; $top = 24; $rowH = 16;
     $plotBot = $top + count($rows) * $rowH + 4;
     return ['ds' => $ds, 'rgb' => sscanf(dsColour($ds, $datasets), '#%02x%02x%02x'), 'rows' => $rows, 'legend' => $legend,
             't0' => $t0, 't1' => $t1, 'x0' => $x0, 'pw' => $pw, 'top' => $top, 'rowH' => $rowH, 'plotBot' => $plotBot,

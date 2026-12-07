@@ -12,6 +12,18 @@ if (!defined('ZFSNAV')) { http_response_code(404); exit; }   // an include, not 
 // the page links its sections and labels with an image map.
 
 const CYL_FONT = 5, CYL_FONT2 = 3;  // GD built-in bitmap fonts: 9x15 (bold) and 7x13
+const CYL_SUB_CHARS = 44;            // a label's second line wraps after this many characters
+
+// Text broken into lines of at most $max characters, after a comma or semicolon where it can.
+function wrapWords(string $s, int $max): array {
+    $lines = [''];
+    foreach (preg_split('/(?<=[,;]) /', $s) as $w) {
+        $n = count($lines) - 1;
+        if ($lines[$n] !== '' && strlen($lines[$n]) + 1 + strlen($w) > $max) $lines[] = $w;
+        else $lines[$n] .= ($lines[$n] === '' ? '' : ' ') . $w;
+    }
+    return $lines;
+}
 
 function plainSize(float $b): string { return str_replace('&nbsp;', ' ', size($b)); }
 
@@ -74,8 +86,8 @@ function cylinderLayout(string $parent, array $datasets): ?array {
             'rgb' => sscanf($col, '#%02x%02x%02x'),
             'text' => $name . ($vol ? ' (volume)' : '') . ', ' . plainSize($total)
                     . ' (' . number_format(100 * $total * $rk / $bytes, 1) . '%)',
-            'sub' => !$groups ? '' : plainSize($data) . ' data; snapshots: ' . implode(', ', array_map(
-                         fn($g) => $g[0] . ' ' . plainSize($g[1]), array_reverse($groups))),   // e.g. "hourly 40.0 GiB"
+            'sub' => !$groups ? [] : wrapWords(plainSize($data) . ' data; snapshots: ' . implode(', ', array_map(
+                         fn($g) => $g[0] . ' ' . plainSize($g[1]), array_reverse($groups))), CYL_SUB_CHARS),   // e.g. "hourly 40.0 GiB"
         ];
     }
 
@@ -92,14 +104,18 @@ function cylinderLayout(string $parent, array $datasets): ?array {
     // Labels top to bottom, each at its section's height, pushed apart so none overlap: down
     // from the top, then back up from the cylinder's foot (or lower, if there are too many
     // labels to fit above it; the legend then moves down below them).
+    // Each label needs 40px to the next, more when its second line wraps onto further lines.
     $labels = array_reverse($labels);
-    $gap = 40; $minY = 10;
-    $prev = $minY - $gap;
-    foreach ($labels as &$l) { $l['y'] = max($l['at'], $prev + $gap); $prev = $l['y']; }
+    $minY = 10;
+    foreach ($labels as &$l) $l['need'] = max(40, 27 + 13 * count($l['sub']));
     unset($l);
-    $maxY = max($H + 2 * $ry - 14, $minY + $gap * (count($labels) - 1));
-    for ($i = count($labels) - 1, $next = $maxY + $gap; $i >= 0; $i--) {
-        $labels[$i]['y'] = max($minY, min($labels[$i]['y'], $next - $gap));
+    $prev = null;
+    foreach ($labels as &$l) { $l['y'] = $prev ? max($l['at'], $prev['y'] + $prev['need']) : max($l['at'], $minY); $prev = $l; }
+    unset($l);
+    $last = end($labels);
+    $maxY = max($H + 2 * $ry - 14, $minY + array_sum(array_column($labels, 'need')) - $last['need']);
+    for ($i = count($labels) - 1, $next = null; $i >= 0; $i--) {
+        $labels[$i]['y'] = max($minY, min($labels[$i]['y'], $next === null ? $maxY : $next - $labels[$i]['need']));
         $next = $labels[$i]['y'];
     }
     // Leaders run right from each bracket, and when a label had to move they turn a square
@@ -115,19 +131,20 @@ function cylinderLayout(string $parent, array $datasets): ?array {
     foreach ($labels as &$l) {
         $w = strlen($l['text']) * $fw;
         $l['box'] = [$tx, (int)($l['y'] - $fh / 2), $tx + $w, (int)($l['y'] + $fh / 2)];
-        $textW = max($textW, $w, strlen($l['sub']) * imagefontwidth(CYL_FONT2));
+        $textW = max($textW, $w, ...array_map(fn($s) => strlen($s) * imagefontwidth(CYL_FONT2), $l['sub'] ?: ['']));
     }
     unset($l);
 
-    // Legend for the snapshot patterns, in a row under the cylinder and the last label (32px
-    // clears its second line).
-    $legendY = (int)max($H + 2 * $ry + 18, end($labels)['y'] + 32);
+    // Legend for the snapshot patterns, in a row under the cylinder and the last label (clearing
+    // its further lines).
+    $below = end($labels)['y'] + 19 + 13 * count(end($labels)['sub']);
+    $legendY = (int)max($H + 2 * $ry + 18, $below);
     $legendW = $legend ? strlen('Snapshot space:') * imagefontwidth(CYL_FONT2) + 8
                        + array_sum(array_map(fn($l) => 30 + strlen($l) * imagefontwidth(CYL_FONT2) + 14, array_keys($legend))) : 0;
 
     return ['parent' => $parent, 'rx' => $rx, 'ry' => $ry, 'H' => $H, 'L' => $L, 'R' => $R, 'cx' => $cx, 'tx' => $tx,
             'w' => max($tx + $textW + 10, $L + $legendW),
-            'h' => (int)max($H + 2 * $ry + 6, end($labels)['y'] + 30, $legend ? $legendY + 20 : 0),
+            'h' => (int)max($H + 2 * $ry + 6, $below, $legend ? $legendY + 20 : 0),
             'parts' => $parts, 'labels' => $labels, 'legend' => $legend, 'legendY' => $legendY,
             'bands' => setting('bands')];
 }
@@ -304,7 +321,7 @@ function cylinderImage(array $c) {
         $y1 = $ly - intdiv($fh, 2);
         imagestring($im, CYL_FONT, $c['tx'], $y1, $l['text'], $l['link'] ? $link : $black);
         if ($l['link']) imageline($im, $c['tx'], $y1 + $fh, $l['box'][2] - 1, $y1 + $fh, $link);
-        if ($l['sub'] !== '') imagestring($im, CYL_FONT2, $c['tx'], $y1 + $fh + 3, $l['sub'], $grey);
+        foreach ($l['sub'] as $k => $s) imagestring($im, CYL_FONT2, $c['tx'], $y1 + $fh + 3 + 13 * $k, $s, $grey);
     }
 
     // Legend: one swatch per snapshot group present, in a neutral grey with its pattern.
@@ -354,7 +371,7 @@ function cylinder(string $parent, array $datasets): string {
              ? 'Logarithmic scale: section heights go by the log of their size, so small sections show but proportions do not.'
              : 'Linear scale: section heights are proportional to size.');
     return "<img src=\"$src\" width=\"{$c['w']}\" height=\"{$c['h']}\" border=\"0\" usemap=\"#cyl$uid\" alt=\"Space in " . h($parent) . "\">\n"
-         . "<map name=\"cyl$uid\">\n$areas</map>\n<p><small>$note</small></p>";
+         . "<map name=\"cyl$uid\">\n$areas</map>\n" . note($note);
 }
 
 // --- Cylinder PNG cache --------------------------------------------------------------------

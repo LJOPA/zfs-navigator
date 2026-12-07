@@ -126,7 +126,7 @@ require __DIR__ . '/lib/header.php';
   </tr>
 <?php endforeach; ?>
 <?= TABLE_END ?>
-<p><small>Raw figures include parity. Free for data is what new writes can use, after parity and ZFS's reserved slop space.</small></p>
+<?= note("Raw figures include parity. Free for data is what new writes can use, after parity and ZFS's reserved slop space.") ?>
 <?php foreach ($poolNames as $name) echo expansionNote($name); ?>
 
 

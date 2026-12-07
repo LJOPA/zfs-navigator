@@ -40,20 +40,20 @@ function healthPage(string $pool): string {
 <?php endforeach; ?>
 <?= TABLE_END ?>
 <?php if (array_filter($ops, fn($o) => $o['seen'] !== null)): ?>
-<p><small>Dark: verified (blocks read and checked). Light: scanned, i.e. found and queued, in the order
-   that keeps the disks reading sequentially.</small></p>
+<p class="note">Dark: verified (blocks read and checked). Light: scanned, i.e. found and queued, in the order
+   that keeps the disks reading sequentially.</p>
 <?php endif; endif; ?>
 
 <?= sectionBar('Devices', 'disk', '#800080') ?>
 <?= devicesDiagram($pool, $m) ?>
-<p><small>The pool, then a branch for each class of vdev it has (data, and any special, dedup, log,
+<p class="note">The pool, then a branch for each class of vdev it has (data, and any special, dedup, log,
    cache or spare devices), then each vdev with its devices. Hover over a device for its full name.
    Each cylinder is one physical device, its height going by its size. The coloured part is
    its vdev's allocated share: ZFS spreads a vdev's data evenly over its disks, so they fill together.
    Green is online, orange online with errors, yellow degraded, red faulted or missing, grey offline.
    Errors are read/write/checksum since the last <tt>zpool clear</tt>; busy is the share of the last
    full minute the disk had I/O outstanding, marked red when the disk needs over 1.5&times; its vdev
-   siblings' busy time per MiB moved: slower at the same work, it holds the others up. SMART data needs root, so it isn't shown here.</small></p>
+   siblings' busy time per MiB moved: slower at the same work, it holds the others up. SMART data needs root, so it isn't shown here.</p>
 
 <?= sectionBar('Performance', 'graphs', '#008080') ?>
 <p>Range:
@@ -76,12 +76,12 @@ function healthPage(string $pool): string {
         $ok = array_filter(array_keys($list), fn($g) => graphArgs($pool, $g, RANGES[$range], $leaves) !== null);
         if (!$ok) continue;
         $shown++; ?>
-<h4><?= $heading ?></h4>
+<?= subHead($heading) ?>
 <?php foreach ($ok as $g): ?>
-<img src="<?= h(pageUrl('./', ['png' => 'rrd', 'pool' => $pool, 'g' => $g, 'r' => $range, 't' => intdiv(time(), 60)])) ?>" alt="<?= h(GRAPHS[$g]) ?>" align="top" hspace="2" vspace="2">
+<img src="<?= h(pageUrl('./', ['png' => 'rrd', 'pool' => $pool, 'g' => $g, 'r' => $range, 't' => intdiv(time(), 60)])) ?>" alt="<?= h(GRAPHS[$g]) ?>" align="top" hspace="4" vspace="4">
 <?php endforeach; ?>
 <br clear="all">
-<p><small><?= $note ?></small></p>
+<?= note($note) ?>
 <?php endforeach;
     if (!$shown): ?>
 <p><i>No history yet: <tt>collect.php</tt> records it once a minute into <tt><?= RRD_DIR ?></tt>, run from
@@ -98,10 +98,10 @@ require __DIR__ . '/lib/header.php';
 
 if ($view === 'health'): ?>
 <?= sectionBar('Health of ' . h($healthPool), 'status', '#008080') ?>
-<p><small>As of <?= date('H:i:s') ?>. Reload:
+<p>As of <?= date('H:i:s') ?>. Reload:
 <?php foreach (REFRESH as $n): $label = $n ? 'every ' . ($n / 60) . ' min' : 'by hand'; ?>
   <?= $n === $every ? "<b>[$label]</b>" : '[<a href="' . h(url(['pool' => $healthPool] + ($n ? ['every' => $n] : []) + (isset($_GET['r']) ? ['r' => $_GET['r']] : []))) . "\">$label</a>]" ?>
-<?php endforeach; ?></small></p>
+<?php endforeach; ?></p>
 <?= healthPage($healthPool) ?>
 
 <?php else: ?>

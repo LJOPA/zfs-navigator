@@ -21,6 +21,8 @@ body, td, th { font-family: "MS Sans Serif", "Microsoft Sans Serif", Geneva, Ari
 th[data-sort] { cursor: pointer; }
 img.nav { display: block; }
 #fold { position: fixed; left: 8px; bottom: 0; }
+table.bar { margin: 20px 0 10px; }
+p.note { max-width: 720px; }
 </style>
 </head>
 <body bgcolor="#cccccc" background="img/paper.png" text="#000000" link="#0000ee" vlink="#551a8b">
@@ -30,7 +32,7 @@ img.nav { display: block; }
 $closed = setting('sidebar') === 'closed';
 $hidden = fn(bool $hide) => $hide ? ' style="display: none"' : ''; ?>
 <div id="fold"><table id="fold-hide" width="204" border="0" cellspacing="0" cellpadding="6" bgcolor="#666699"<?= $hidden($closed) ?>><tr><td align="right">
-<small><a href="<?= h(url(array_merge($_GET, ['sidebar' => 'closed']))) ?>" onclick="return fold(true)" title="Hide the sidebar"><font color="#ffffff">&laquo; Hide</font></a></small>
+<a href="<?= h(url(array_merge($_GET, ['sidebar' => 'closed']))) ?>" onclick="return fold(true)" title="Hide the sidebar"><font color="#ffffff">&laquo; Hide</font></a>
 </td></tr></table><table id="fold-show" width="24" border="0" cellspacing="0" cellpadding="6" bgcolor="#666699"<?= $hidden(!$closed) ?>><tr><td align="center">
 <a href="<?= h(url(array_merge($_GET, ['sidebar' => 'open']))) ?>" onclick="return fold(false)" title="Show the sidebar"><font color="#ffffff"><b>&raquo;</b></font></a>
 </td></tr></table></div>
@@ -53,7 +55,8 @@ $nav['schedule'] = ['clock', 'Snapshot schedule', pageUrl('schedule.php'), ''];
 $here = $view === 'health' ? "health:$healthPool" : $view;
 foreach ($nav as $v => [$pic, $label, $href, $caption]):
     $current = $here === $v;
-    $face = '<img src="img/' . $pic . ($current ? '-on' : '') . ".png\" width=\"204\" height=\"76\" border=\"0\" class=\"nav\" alt=\"$label\">";
+    $file = 'img/' . $pic . ($current ? '-on' : '');   // and a double-size copy for sharp screens
+    $face = "<img src=\"$file.png\" srcset=\"$file-2x.png 2x\" width=\"204\" height=\"76\" border=\"0\" class=\"nav\" alt=\"$label\">";
     if (!$current) $face = '<a href="' . h($href) . "\">$face</a>"; ?>
   <tr><td><?= $face ?></td></tr>
 <?php if ($caption !== ''): ?>  <tr><td align="center"><font color="#ffffff"><b><?= $caption ?></b></font></td></tr>

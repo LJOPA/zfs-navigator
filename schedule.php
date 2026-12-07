@@ -43,15 +43,15 @@ require __DIR__ . '/lib/header.php';
 <?= TABLE_END ?>
 
 <?= sectionBar('What each snapshot captured', 'snapshots', '#800000') ?>
-<p><small>One chart per dataset, newest at the top. A snapshot holds the changes made between the
+<p class="note">One chart per dataset, newest at the top. A snapshot holds the changes made between the
    previous snapshot (of any interval) and itself, so each bar runs from the one to the other and the
    black tick is when it was taken; restoring it gets you the dataset as it was at that tick. Beside each
    bar: how long a window that is, and how much data was written in it. Bars are shaded by the schedule
    that took the snapshot: the more often it runs, the lighter. The hollow bar at the top is
    changes since the newest snapshot, not captured yet. An hourly window longer than an hour means the
-   snapshots in between took no space and zfstools deleted them.</small></p>
+   snapshots in between took no space and zfstools deleted them.</p>
 <?php foreach (array_column($datasets, 0) as $dsn): if ($c = coverage($dsn, $snaps, $datasets)): ?>
-<h4><a href="<?= h(pageUrl('dataset.php', ['ds' => $dsn]) . '#snapshots') ?>"><?= h($dsn) ?></a></h4>
+<?= subHead(dsIcon($dsn) . '&nbsp;<a href="' . h(pageUrl('dataset.php', ['ds' => $dsn]) . '#snapshots') . '">' . h($dsn) . '</a>') ?>
 <?= $c ?>
 <?php endif; endforeach; ?>
 

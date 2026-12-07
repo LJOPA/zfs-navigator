@@ -69,8 +69,12 @@ Check visual changes in the browser too, since the pictures are what matter.
     outline, with a warm grey (`#d4d0c8`) header row and body rows striped by `bgcolor` via `shade($i)`
     (`#ffffff` / `#e0ffff`). The sort/filter script re-stripes the visible rows (`stripe()`).
     `BOX` is a single boxed cell (health status, `zpool status` output).
-  - **CSS:** essentially none; the user wants it minimal. The exceptions are the one font rule in
-    `lib/header.php` (`<font face>` doesn't reach into table cells) and the sort cursor.
+  - **CSS:** essentially none; the user wants it minimal. The exceptions, all in `lib/header.php`:
+    the font rule (`<font face>` doesn't reach into table cells), the sort cursor, the nav
+    buttons and pinned Hide link, the section bars' margins (`table.bar`, so the space around a
+    bar is the same whatever is next to it) and the width of notes (`p.note`, 720px).
+  - **Text:** body text is 13px. Explanatory notes go through `note()` at full size, not
+    `<small>`, and headings inside a section through `subHead()`.
   - **JavaScript:** ES3 / DOM level 1 only. No arrow functions, `let`/`const`, `forEach`,
     `dataset` or `closest`. It must work in old browsers; one modern line once broke the page.
 - **Pictures:**
@@ -177,7 +181,8 @@ and the sort/filter script).
 
 ## Pictures (`img/`, `art/`)
 
-`img/` is committed and shipped. `python3 -I art/make.py` redraws it from `art/vendor/` (macOS
+`img/` is committed and shipped. Nav buttons also have a `-2x` copy at double size, offered with
+`srcset` for sharp screens. `python3 -I art/make.py` redraws it from `art/vendor/` (macOS
 only: photos are read with `sips`, button names drawn by `art/label.swift`). Sources, licences and
 what was altered are in `art/vendor/README.md`, which the package installs as `img/CREDITS.md`:
 keep it current.
