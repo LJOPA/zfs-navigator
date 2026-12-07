@@ -35,6 +35,9 @@ ssh HOST 'doas -u www ls -lt /var/cache/zfs-navigator'
 
 Ask before creating a remote or pushing.
 
+**Versions** stay below 1.0 for now: tags are `v0.MINOR.PATCH`, a new feature or a change in
+behaviour bumps MINOR, a fix bumps PATCH. Don't tag or call anything 1.0 until the user says so.
+
 To try a picture against made-up data (say, vdev types the real pool doesn't have), copy
 `lib/` to the NAS and load it from a CLI script with `define('ZFSNAV', 1); require 'lib/all.php';`.
 That defines every function and runs no zfs command. Then build a fake model
