@@ -887,7 +887,7 @@ function diskInfo(): array {
         if (preg_match('/^Geom name: (\S+)/', $l, $m)) { $cur = $m[1]; $disks[$cur] = ['model' => '', 'serial' => '', 'size' => 0, 'rpm' => '', 'at' => '', 'bay' => null]; }
         elseif ($cur && preg_match('/^\s+Mediasize: (\d+)/', $l, $m)) $disks[$cur]['size'] = (float)$m[1];
         elseif ($cur && preg_match('/^\s+descr: (.*)$/', $l, $m)) $disks[$cur]['model'] = trim($m[1]);
-        elseif ($cur && preg_match('/^\s+ident: (.*)$/', $l, $m)) $disks[$cur]['serial'] = trim($m[1]);
+        elseif ($cur && preg_match('/^\s+ident: (.*)$/', $l, $m)) $disks[$cur]['serial'] = trim($m[1]) === '(null)' ? '' : trim($m[1]);
         elseif ($cur && preg_match('/^\s+rotationrate: (\S+)/', $l, $m)) $disks[$cur]['rpm'] = $m[1];
     }
     foreach (@file(DMESG) ?: [] as $l)
@@ -1073,7 +1073,7 @@ function devicesLayout(string $pool, array $m): array {
             $lines = [[trim(($i && $i['bay'] ? 'Bay ' . $i['bay'] . '  ' : ($i['at'] ?? '') . '  ') . $l['disk']), 3, $black, true]];
             if ($i) {
                 $lines[] = [$i['model'], 2, $grey, false];
-                $lines[] = [$i['serial'], 2, $grey, false];
+                $lines[] = [$i['serial'] !== '' ? $i['serial'] : 'no serial', 2, $grey, false];
                 $lines[] = [plainSize($l['size']) . ($i['rpm'] === '0' ? ', SSD' : (isDigits($i['rpm']) ? ", {$i['rpm']} rpm" : '')), 2, $grey, false];
             } else {
                 $lines[] = [$l['name'], 2, $grey, false];
@@ -1087,7 +1087,7 @@ function devicesLayout(string $pool, array $m): array {
             $cols[] = ['hp' => (int)max(24, round(110 * $l['size'] / $maxSize)), 'fill' => (int)round(100 * $fill),
                        'look' => diskLook($l), 'lines' => $lines, 'busy' => $busy === null ? null : (int)round($busy),
                        'slow' => isset($m['slow'][$l['name']]),
-                       'title' => $l['name'] . ($i ? " = {$l['disk']}, {$i['model']}, serial {$i['serial']}" : '')];
+                       'title' => $l['name'] . ($i ? " = {$l['disk']}, {$i['model']}" . ($i['serial'] !== '' ? ", serial {$i['serial']}" : '') : '')];
         }
         // Columns are DG_COL wide, or wider if a device's text needs it (long SSD model names).
         $colW = max(DG_COL, ...array_map(fn($c) => max(array_map(fn($t) => $tw($t[0], $t[1]), $c['lines'])) + 10, $cols));
