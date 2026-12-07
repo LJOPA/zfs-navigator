@@ -89,13 +89,15 @@ function cylinderLayout(string $parent, array $datasets): ?array {
     }
     unset($l);
 
-    // Labels top to bottom, each at its section's height, pushed apart so none overlap.
+    // Labels top to bottom, each at its section's height, pushed apart so none overlap: down
+    // from the top, then back up from the cylinder's foot (or lower, if there are too many
+    // labels to fit above it; the legend then moves down below them).
     $labels = array_reverse($labels);
     $gap = 40; $minY = 10;
     $prev = $minY - $gap;
     foreach ($labels as &$l) { $l['y'] = max($l['at'], $prev + $gap); $prev = $l['y']; }
     unset($l);
-    $maxY = max($H + 2 * $ry - 14, $prev);
+    $maxY = max($H + 2 * $ry - 14, $minY + $gap * (count($labels) - 1));
     for ($i = count($labels) - 1, $next = $maxY + $gap; $i >= 0; $i--) {
         $labels[$i]['y'] = max($minY, min($labels[$i]['y'], $next - $gap));
         $next = $labels[$i]['y'];
@@ -117,8 +119,9 @@ function cylinderLayout(string $parent, array $datasets): ?array {
     }
     unset($l);
 
-    // Legend for the snapshot patterns, in a row under the cylinder.
-    $legendY = $H + 2 * $ry + 18;
+    // Legend for the snapshot patterns, in a row under the cylinder and the last label (32px
+    // clears its second line).
+    $legendY = (int)max($H + 2 * $ry + 18, end($labels)['y'] + 32);
     $legendW = $legend ? strlen('Snapshot space:') * imagefontwidth(CYL_FONT2) + 8
                        + array_sum(array_map(fn($l) => 30 + strlen($l) * imagefontwidth(CYL_FONT2) + 14, array_keys($legend))) : 0;
 
