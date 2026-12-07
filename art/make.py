@@ -195,42 +195,18 @@ def smooth_platter(px):
                 old + (sum(a[i][n + c] * t[i] for i in range(n)) - old) * mix_in))) for c, old in enumerate(px[y][x]))
 
 
-def move_needle(px):
-    """Turns the speedometer's needle from its rest to two thirds of the way round."""
-    hub, old_tail, old_tip = (249.5, 305), (256.5, 296), (196, 359.5)
-
-    def along(point, a, b):
-        """How far along a->b the point's nearest spot is (0 to 1), and its signed distance."""
-        dx, dy = b[0] - a[0], b[1] - a[1]
-        length = math.hypot(dx, dy)
-        t = min(1, max(0, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / length ** 2))
-        side = (point[0] - a[0]) * -dy / length + (point[1] - a[1]) * dx / length
-        return t, math.hypot(point[0] - a[0] - t * dx, point[1] - a[1] - t * dy), side
-
-    before = [row[:] for row in px]
-    dx, dy = old_tip[0] - old_tail[0], old_tip[1] - old_tail[1]
-    nx, ny = -dy / math.hypot(dx, dy), dx / math.hypot(dx, dy)
-    for y in range(270, 380):                       # paint out: borrow the face from both sides
-        for x in range(175, 280):
-            _, distance, side = along((x, y), old_tail, old_tip)
-            if distance <= 7:
-                left = before[round(y + (-9 - side) * ny)][round(x + (-9 - side) * nx)]
-                right = before[round(y + (9 - side) * ny)][round(x + (9 - side) * nx)]
-                k = min(1, max(0, (side + 7) / 14))
-                px[y][x] = tuple(round(l + (r - l) * k) for l, r in zip(left, right))
-    angle = math.radians(45)                        # the dial sweeps from -135 to +135 degrees
-    reach = lambda r: (hub[0] + r * math.sin(angle), hub[1] - r * math.cos(angle))
-    tail, tip = reach(-11), reach(72)
-    for y in range(225, 325):
-        for x in range(230, 310):
-            t, distance, _ = along((x, y), tail, tip)
-            if math.hypot(x - hub[0], y - hub[1]) <= 8:
-                px[y][x] = (22, 20, 22)
-            if distance <= 4 - 2.5 * t:
-                px[y][x] = (244, 236, 208)
+def erase_logo(px):
+    """Paints the railway's logo out of the clock face, blending each row across from one side
+    of it to the other."""
+    left, top, right, bottom = 479, 461, 541, 484
+    for y in range(top, bottom + 1):
+        a, b = px[y][left], px[y][right]
+        for x in range(left + 1, right):
+            k = (x - left) / (right - left)
+            px[y][x] = tuple(round(p + (q - p) * k) for p, q in zip(a, b))
 
 
-RETOUCH = {'platter.jpg': smooth_platter, 'dashboard.jpg': move_needle}
+RETOUCH = {'platter.jpg': smooth_platter, 'clock.jpg': erase_logo}
 
 
 def photo(path):
@@ -257,7 +233,8 @@ def mix(x, y, t, a, b):
 
 def greys(name, box, w, h):
     """The part box (left, top, right, bottom) of a vendor photo, shrunk to w by h and
-    returned as brightness 0 to 1, stretched so that it uses the whole range."""
+    returned as brightness 0 to 1, stretched so that it uses the whole range. The box may run
+    past the right or bottom edge, which repeats the edge pixels (they are faded out there)."""
     px = photo(os.path.join(VENDOR, 'photos', name))
     if name in RETOUCH:
         RETOUCH[name](px)
@@ -268,7 +245,7 @@ def greys(name, box, w, h):
         for i in range(w):
             ys = range(int(top + j * (bottom - top) / h), int(top + (j + 1) * (bottom - top) / h))
             xs = range(int(left + i * (right - left) / w), int(left + (i + 1) * (right - left) / w))
-            block = [px[y][x] for y in ys for x in xs]
+            block = [px[min(y, len(px) - 1)][min(x, len(px[0]) - 1)] for y in ys for x in xs]
             row.append(sum(.299 * r + .587 * g + .114 * b for r, g, b in block) / len(block) / 255)
         out.append(row)
     ordered = sorted(v for row in out for v in row)
@@ -449,8 +426,8 @@ def banner():
 
 BUTTONS = (  # image, name ("|" breaks the line), photo, crop box (5:3), tint, gamma
     ('platter', 'Pools &|Datasets', 'platter.jpg', (0, 110, 500, 410), '#10a0a0', 1.0),
-    ('dashboard', 'Performance|& Health', 'dashboard.jpg', (110, 206, 400, 380), '#d04028', .55),
-    ('clock', 'Snapshot|schedule', 'clock.jpg', (140, 76, 840, 496), '#8848c0', .75),
+    ('dashboard', 'Performance|& Health', 'dashboard.jpg', (361, 167, 921, 503), '#d04028', .8),
+    ('clock', 'Snapshot|schedule', 'clock.jpg', (0, 20, 1133, 700), '#8848c0', .75),
 )
 BUTTON_W, BUTTON_H, PHOTO_W = 204, 76, 120
 

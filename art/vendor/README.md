@@ -1,6 +1,6 @@
 # Third-party artwork
 
-Files here are copies as downloaded, except `photos/clock.jpg` (see below). `../make.py` converts them to the PNGs in `../../img/`.
+Files here are copies as downloaded. `../make.py` converts them to the PNGs in `../../img/`.
 
 ## kde1/
 
@@ -39,19 +39,25 @@ afresh.
 
 ## photos/
 
-From Wikimedia Commons, saved at the 960px width it offers (the dashboard is the 700px
-original). None requires credit.
+From Wikimedia Commons, saved at the 960px width it offers. The dashboard and the clock require
+credit (below); the others need none.
 
 | File | Original, author and licence | Used in |
 |---|---|---|
 | `cabinet.jpg` | [File cabinets improved by use of v-shaped block to hold file divider in place](https://commons.wikimedia.org/wiki/File:File_cabinets_improved_by_use_of_v-shaped_block_to_hold_file_divider_in_place._Block_suggested_by_Z._Brinkenhoff_and_made_by_J_(8ae1247df4884b7c93ecd89fd2ffc6de).jpg), Carl E. Jepson; public domain as a U.S. National Park Service work | `banner.png` |
 | `platter.jpg` | [Head crash](https://commons.wikimedia.org/wiki/File:Head_crash.JPG), Jeepika; CC0 | `platter.png`, `platter-on.png` |
-| `dashboard.jpg` | [Armaturen golf2 gt](https://commons.wikimedia.org/wiki/File:Armaturen_golf2_gt.jpg), Jackpukk at German Wikipedia; released into the public domain by its author | `dashboard.png`, `dashboard-on.png` |
-| `clock.jpg` | [Deutsche Bahn clock at Munich Central Station](https://commons.wikimedia.org/wiki/File:Deutsche_Bahn_clock_at_Munich_Central_Station.jpg), Wilfredo Rodríguez (Wilfredor); CC0. Altered here: converted to sRGB and the DB logo painted out of the face | `clock.png`, `clock-on.png` |
+| `dashboard.jpg` | [BMW 320i E46 instrument cluster during fuel cut-off](https://commons.wikimedia.org/wiki/File:BMW_320i_E46_instrument_cluster_during_fuel_cut-off_(aka).jpg), André Karwath (Aka); [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) | `dashboard.png`, `dashboard-on.png` |
+| `clock.jpg` | [Clock at 08:36 at Bahnhof Pottenbrunn, Austria](https://commons.wikimedia.org/wiki/File:2017-11-20_(126)_Clock_at_08-36_at_Bahnhof_Pottenbrunn,_Austria.jpg), GT1976; [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | `clock.png`, `clock-on.png` |
 
 `../make.py` crops them, reduces each button photo to shades of one colour and dithers it; the
 drawer is worked into the banner's gradient. On the way it also takes the scratch rings off the
-platter and turns the speedometer's needle to two thirds of the way round.
+platter and paints the railway's logo out of the clock face.
+
+The dashboard buttons (`dashboard.png`, `dashboard-on.png` and their `-2x` copies) are cropped
+to the rev counter, tinted and dithered from André Karwath's photo, and are therefore licensed
+under CC BY-SA 2.5 like it, not under the GPL. Likewise the clock buttons (`clock.png`,
+`clock-on.png` and their `-2x` copies) are cropped, tinted and dithered from GT1976's photo,
+with the logo painted out, and are licensed under CC BY-SA 4.0 like it.
 
 ## Drawn for this project
 

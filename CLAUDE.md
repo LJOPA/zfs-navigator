@@ -112,7 +112,8 @@ Keep these unless the user changes them:
 - **Background:** grey mottled paper. Pictures the app draws have transparent backgrounds so it
   shows through, except the RRD graphs, which keep their plain grey (`BACK#C0C0C0`).
 - **Artwork:** small icons are KDE 1's only (hand-drawn ones stood out); photos are public domain
-  or CC0. Pages are divided by coloured section bars (`sectionBar()`, teal/maroon/purple) with large
+  or CC0, except the Performance & Health and Snapshot schedule buttons' (CC BY-SA, the user's
+  picks; credited in `img/CREDITS.md` and README only, as the user decided). Pages are divided by coloured section bars (`sectionBar()`, teal/maroon/purple) with large
   icons, and dataset names in tables get small ones (`dsIcon()`). Restyle one page at a time,
   taking colours, fonts, images and icons, not layout.
 - **Cylinder:** the log-scale setting affects only the cylinder, never bars or tables. Snapshot

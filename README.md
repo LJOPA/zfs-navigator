@@ -138,5 +138,7 @@ of the License, or (at your option) any later version. It is distributed in the 
 will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
 or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.
 
-The pictures are made from other people's artwork: icons from KDE 1 (GNU GPL) and public-domain or
-CC0 photos. [art/vendor/README.md](art/vendor/README.md) lists each source.
+The pictures are made from other people's artwork: icons from KDE 1 (GNU GPL) and public-domain,
+CC0 and CC BY-SA photos. The Performance & Health button is made from a photo by André Karwath
+(CC BY-SA 2.5) and the Snapshot schedule button from one by GT1976 (CC BY-SA 4.0); each shares
+its photo's licence. [art/vendor/README.md](art/vendor/README.md) lists each source.
