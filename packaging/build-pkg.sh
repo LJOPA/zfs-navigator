@@ -83,11 +83,15 @@ subst() {
 }
 
 rm -rf "$WORK"
-mkdir -p "$STAGE$WWWDIR/lib" "$STAGE$LIBEXECDIR" "$STAGE$PREFIX/etc/lighttpd/conf.d" \
+mkdir -p "$STAGE$WWWDIR/lib" "$STAGE$WWWDIR/img" "$STAGE$LIBEXECDIR" "$STAGE$PREFIX/etc/lighttpd/conf.d" \
     "$STAGE$PREFIX/etc/cron.d" "$STAGE/var/cache/zfs-navigator" "$STAGE/var/db/zfs-navigator" "$OUTDIR"
 
 for f in $PAGES; do install -m 0644 "$TOP/$f" "$STAGE$WWWDIR/$f"; done
 for f in "$TOP"/lib/*.php; do install -m 0644 "$f" "$STAGE$WWWDIR/lib/"; done
+for f in "$TOP"/img/*.png; do install -m 0644 "$f" "$STAGE$WWWDIR/img/"; done
+# where the pictures come from, and the licence of the KDE icons among them
+install -m 0644 "$TOP/art/vendor/README.md" "$STAGE$WWWDIR/img/CREDITS.md"
+install -m 0644 "$TOP/art/vendor/kde1/COPYING" "$STAGE$WWWDIR/img/COPYING.GPL2"
 install -m 0644 "$TOP/collect.php" "$STAGE$LIBEXECDIR/collect.php"
 subst "$TOP/packaging/zfs-navigator.conf" > "$STAGE$PREFIX/etc/lighttpd/conf.d/zfs-navigator.conf"
 subst "$TOP/packaging/zfs-navigator.cron" > "$STAGE$PREFIX/etc/cron.d/zfs-navigator"

@@ -12,7 +12,7 @@ require __DIR__ . '/lib/header.php';
     $model = scheduleModel($datasets, $snaps);
     $sched = $model['sched'];
     $used = array_column($snaps, 1, 0); ?>
-<h2>Snapshot schedule</h2>
+<?= sectionBar('Snapshot schedule', 'schedule', '#008080') ?>
 <?php if (!$sched): ?>
 <p><i>No zfs-auto-snapshot (zfstools) jobs found in <?= h(implode(', ', CRON_FILES)) ?>.</i></p>
 <?php else: ?>
@@ -24,25 +24,25 @@ require __DIR__ . '/lib/header.php';
    so there are often fewer than the number kept, reaching further back.
 <?php endif; ?></p>
 <?= TABLE ?>>
-  <tr bgcolor="#e0e0e0"><th>Interval</th><th>Runs</th><th>Keeps</th><th>Reaches back</th><th>Next run</th><th>Datasets (snapshots now)</th></tr>
+  <tr bgcolor="#d4d0c8"><th>Interval</th><th>Runs</th><th>Keeps</th><th>Reaches back</th><th>Next run</th><th>Datasets (snapshots now)</th></tr>
 <?php foreach (array_values($sched) as $i => $s):
     $on = [];
     foreach ($model['lanes'] as $dsn => $lanes)
         foreach ($lanes as $l)
             if ($l['sched'] === $s && $l['on'])
-                $on[] = '<a href="' . h(pageUrl('dataset.php', ['ds' => $dsn]) . '#snapshots') . '">' . h($dsn) . '</a> (' . count($l['snaps']) . ')'; ?>
+                $on[] = dsIcon($dsn) . '&nbsp;<a href="' . h(pageUrl('dataset.php', ['ds' => $dsn]) . '#snapshots') . '">' . h($dsn) . '</a> (' . count($l['snaps']) . ')'; ?>
   <tr bgcolor="<?= shade($i) ?>">
     <td><b><?= h($s['interval']) ?></b><?= $s['pool'] ? ' <i>(' . h($s['pool']) . ' only)</i>' : '' ?></td>
     <td><?= h(cronText($s['fields'])) ?></td>
     <td align="right"><?= $s['keep'] ?></td>
     <td><?= $s['reach'] ? 'about ' . spanText($s['reach']) : '-' ?></td>
     <td nowrap><tt><?= $s['next'] ? date('D Y-m-d H:i', $s['next']) : '-' ?></tt></td>
-    <td><?= $on ? implode('<br>', $on) : '<i>none</i>' ?></td>
+    <td nowrap><?= $on ? implode('<br>', $on) : '<i>none</i>' ?></td>
   </tr>
 <?php endforeach; ?>
 <?= TABLE_END ?>
 
-<h3>What each snapshot captured</h3>
+<?= sectionBar('What each snapshot captured', 'snapshots', '#800000') ?>
 <p><small>One chart per dataset, newest at the top. A snapshot holds the changes made between the
    previous snapshot (of any interval) and itself, so each bar runs from the one to the other and the
    black tick is when it was taken; restoring it gets you the dataset as it was at that tick. Beside each
@@ -55,13 +55,13 @@ require __DIR__ . '/lib/header.php';
 <?= $c ?>
 <?php endif; endforeach; ?>
 
-<h3>Coming up</h3>
+<?= sectionBar('Coming up', 'upcoming', '#800080') ?>
 <?php
     $next = [];
     foreach ($sched as $s) if ($s['next']) $next[] = $s;
     usort($next, fn($a, $b) => $a['next'] <=> $b['next']); ?>
 <?= TABLE ?>>
-  <tr bgcolor="#e0e0e0"><th>When</th><th>Interval</th><th>Dataset</th><th>Likely outcome</th></tr>
+  <tr bgcolor="#d4d0c8"><th>When</th><th>Interval</th><th>Dataset</th><th>Likely outcome</th></tr>
 <?php $i = 0;
     foreach ($next as $s):
     foreach ($model['lanes'] as $dsn => $lanes):
@@ -79,7 +79,7 @@ require __DIR__ . '/lib/header.php';
   <tr bgcolor="<?= shade($i++) ?>">
     <td nowrap><tt><?= date('D H:i', $s['next']) ?></tt></td>
     <td><?= h($s['interval']) ?></td>
-    <td><a href="<?= h(pageUrl('dataset.php', ['ds' => $dsn]) . '#snapshots') ?>"><?= h($dsn) ?></a></td>
+    <td nowrap><?= dsIcon($dsn) ?>&nbsp;<a href="<?= h(pageUrl('dataset.php', ['ds' => $dsn]) . '#snapshots') ?>"><?= h($dsn) ?></a></td>
     <td><?= implode('; ', $what) ?></td>
   </tr>
 <?php endforeach; endforeach; endforeach; ?>

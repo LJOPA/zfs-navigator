@@ -28,7 +28,7 @@ function healthPage(string $pool): string {
   </td></tr>
 </table>
 
-<h3>Operations</h3>
+<?= sectionBar('Operations', 'operations', '#800000') ?>
 <?php $ops = poolOperations($st);
     if (!$ops): ?>
 <p><i>No scrub, resilver or other operation has run on this pool.</i></p>
@@ -44,7 +44,7 @@ function healthPage(string $pool): string {
    that keeps the disks reading sequentially.</small></p>
 <?php endif; endif; ?>
 
-<h3>Devices</h3>
+<?= sectionBar('Devices', 'disk', '#800080') ?>
 <?= devicesDiagram($pool, $m) ?>
 <p><small>The pool, then a branch for each class of vdev it has (data, and any special, dedup, log,
    cache or spare devices), then each vdev with its devices. Hover over a device for its full name.
@@ -55,7 +55,7 @@ function healthPage(string $pool): string {
    full minute the disk had I/O outstanding, marked red when the disk needs over 1.5&times; its vdev
    siblings' busy time per MiB moved: slower at the same work, it holds the others up. SMART data needs root, so it isn't shown here.</small></p>
 
-<h3>Performance</h3>
+<?= sectionBar('Performance', 'graphs', '#008080') ?>
 <p>Range:
 <?php foreach (RANGES as $r => $secs): ?>
   <?= $r === $range ? "<b>[$r]</b>" : '[<a href="' . h(url(array_merge($_GET, ['r' => $r]))) . "\">$r</a>]" ?>
@@ -97,7 +97,7 @@ $every = $view === 'health' && in_array((int)($_GET['every'] ?? 0), REFRESH, tru
 require __DIR__ . '/lib/header.php';
 
 if ($view === 'health'): ?>
-<h2>Health of <?= h($healthPool) ?></h2>
+<?= sectionBar('Health of ' . h($healthPool), 'status', '#008080') ?>
 <p><small>As of <?= date('H:i:s') ?>. Reload:
 <?php foreach (REFRESH as $n): $label = $n ? 'every ' . ($n / 60) . ' min' : 'by hand'; ?>
   <?= $n === $every ? "<b>[$label]</b>" : '[<a href="' . h(url(['pool' => $healthPool] + ($n ? ['every' => $n] : []) + (isset($_GET['r']) ? ['r' => $_GET['r']] : []))) . "\">$label</a>]" ?>

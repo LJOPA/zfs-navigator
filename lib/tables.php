@@ -1,5 +1,5 @@
 <?php
-// ZFS Navigator: the data-table style, and the property and snapshot tables.
+// ZFS Navigator: the data-table style, icons and section bars, and the property and snapshot tables.
 if (!defined('ZFSNAV')) { http_response_code(404); exit; }   // an include, not a page
 
 // Cell with a raw sort key for the client-side sorter.
@@ -9,7 +9,7 @@ function td($shown, $key = null, string $align = ''): string {
 }
 
 // Data tables: one outline (an outer one-cell table, as in barFrame()), no lines between
-// cells, a grey header row and rows striped with shade(). Open with TABLE plus any attributes
+// cells, a warm grey header row and rows striped with shade(). Open with TABLE plus any attributes
 // and '>', close with TABLE_END. The sort/filter script re-stripes rows after it moves them.
 const TABLE = '<table border="1" cellspacing="0" cellpadding="0"><tr><td>'
             . '<table border="0" cellspacing="0" cellpadding="4" bgcolor="#ffffff"';
@@ -19,7 +19,26 @@ const BOX = '<table border="1" cellspacing="0" cellpadding="4" bgcolor="#ffffff"
 
 // Background of the $i-th body row (counting from 0).
 function shade(int $i): string {
-    return $i % 2 ? '#f0f0f0' : '#ffffff';
+    return $i % 2 ? '#e0ffff' : '#ffffff';
+}
+
+// A picture from img/ (drawn by art/make.py). Decoration only: the text beside it says what it is.
+function icon(string $name, int $size = 16): string {
+    return "<img src=\"img/$name.png\" width=\"$size\" height=\"$size\" border=\"0\" align=\"absmiddle\" alt=\"\">";
+}
+
+// The small icon for a dataset: an open folder for a pool's root, a volume, or a folder.
+function dsIcon(string $name): string {
+    global $datasets;
+    $type = null;
+    foreach ($datasets ?? [] as $d) if ($d[0] === $name) { $type = $d[1]; break; }
+    return icon(!str_contains($name, '/') ? 'root16' : ($type === 'volume' ? 'volume16' : 'fs16'));
+}
+
+// A section's title bar: a large icon and the title (HTML) in white on a colour.
+function sectionBar(string $title, string $icon, string $colour): string {
+    return "<br><table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"5\" bgcolor=\"$colour\"><tr>"
+         . '<td width="32">' . icon($icon, 32) . "</td><td><font color=\"#ffffff\" size=\"5\"><b><i>$title</i></b></font></td></tr></table><br>";
 }
 
 // Properties in two tables: set here (local or received) first, then inherited and defaults.
@@ -38,7 +57,7 @@ function propTable(array $props): string {
 <p><i>None.</i></p>
 <?php continue; endif; ?>
 <?= TABLE ?> class="sortable" data-group="props">
-  <thead><tr bgcolor="#e0e0e0"><th data-sort="s">Property</th><th data-sort="s">Value</th><th data-sort="s">Source</th></tr></thead>
+  <thead><tr bgcolor="#d4d0c8"><th data-sort="s">Property</th><th data-sort="s">Value</th><th data-sort="s">Source</th></tr></thead>
   <tbody>
 <?php foreach ($list as $i => [$name, $val, $src]): ?>
   <tr bgcolor="<?= shade($i) ?>">
@@ -57,7 +76,7 @@ function snapTable(array $list): string {
     usort($list, fn($a, $b) => $b[3] <=> $a[3]);
     ob_start(); ?>
 <?= TABLE ?> class="sortable" id="snaps">
-  <thead><tr bgcolor="#e0e0e0">
+  <thead><tr bgcolor="#d4d0c8">
     <th data-sort="s">Snapshot</th><th data-sort="n">Holds</th><th data-sort="n">Unique</th><th data-sort="n">Refer</th><th data-sort="n">Created</th>
   </tr></thead>
   <tbody>

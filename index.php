@@ -105,17 +105,17 @@ $view = 'home';
 require __DIR__ . '/lib/header.php';
 ?>
 <?php foreach ($poolNames as $name): if ($c = cylinder($name, $datasets)): ?>
-<h2>Space in <?= h($name) ?></h2>
+<?= sectionBar('Space in ' . h($name), 'disk', '#008080') ?>
 <?= $c ?>
 <?php endif; endforeach; ?>
 
-<h2>Pools</h2>
+<?= sectionBar('Pools', 'pools', '#800000') ?>
 <?= TABLE ?>>
-  <tr bgcolor="#e0e0e0"><th>Pool</th><th>Health</th><th>Raw size</th><th>Raw allocated</th><th>Raw free</th><th>Free for data</th><th>Capacity</th><th>Frag</th><th>Dedup</th></tr>
+  <tr bgcolor="#d4d0c8"><th>Pool</th><th>Health</th><th>Raw size</th><th>Raw allocated</th><th>Raw free</th><th>Free for data</th><th>Capacity</th><th>Frag</th><th>Dedup</th></tr>
 <?php foreach (array_values($pools) as $i => [$name, $sz, $alloc, $free, $frag, $cap, $dedup, $health]): ?>
   <tr bgcolor="<?= shade($i) ?>">
-    <td><b><a href="<?= pageUrl('pool.php', ['pool' => $name]) ?>"><?= h($name) ?></a></b></td>
-    <td><a href="<?= h(pageUrl('health.php', ['pool' => $name])) ?>"><font color="<?= $health === 'ONLINE' ? '#008000' : '#ff0000' ?>"><b><?= h($health) ?></b></font></a></td>
+    <td nowrap><?= icon('root16') ?>&nbsp;<b><a href="<?= pageUrl('pool.php', ['pool' => $name]) ?>"><?= h($name) ?></a></b></td>
+    <td nowrap><?= $health === 'ONLINE' ? icon('ok16') . '&nbsp;' : '' ?><a href="<?= h(pageUrl('health.php', ['pool' => $name])) ?>"><font color="<?= $health === 'ONLINE' ? '#008000' : '#ff0000' ?>"><b><?= h($health) ?></b></font></a></td>
     <td align="right"><tt><?= size($sz) ?></tt></td>
     <td align="right"><tt><?= size($alloc) ?></tt></td>
     <td align="right"><tt><?= size($free) ?></tt></td>
@@ -130,9 +130,9 @@ require __DIR__ . '/lib/header.php';
 <?php foreach ($poolNames as $name) echo expansionNote($name); ?>
 
 
-<h2>Datasets (<?= count($datasets) ?>)</h2>
+<?= sectionBar('Datasets (' . count($datasets) . ')', 'folder', '#800080') ?>
 <?= TABLE ?> class="sortable">
-  <thead><tr bgcolor="#e0e0e0">
+  <thead><tr bgcolor="#d4d0c8">
     <th data-sort="s">Name</th><th data-sort="n">Used</th><th data-sort="n">Share of pool</th>
     <th data-sort="n">Free</th><th data-sort="n">Refer</th><th data-sort="n">Snap space</th><th data-sort="n">Snaps</th>
     <th data-sort="n">Ratio</th><th data-sort="s">Mountpoint</th>
@@ -146,7 +146,8 @@ require __DIR__ . '/lib/header.php';
     $realFree = realFree($name, (float)$avail);
     $n = $snapCount[$name] ?? 0; ?>
   <tr bgcolor="<?= shade($i) ?>">
-    <?= td(str_repeat('&nbsp;&nbsp;&nbsp;&nbsp;', $depth) . '<a href="' . pageUrl('dataset.php', ['ds' => $name]) . '">' . h($name) . '</a>'
+    <?= td(str_repeat('&nbsp;&nbsp;&nbsp;&nbsp;', $depth)
+           . icon($depth === 0 ? 'root16' : ($type === 'volume' ? 'volume16' : 'fs16')) . '&nbsp;<a href="' . pageUrl('dataset.php', ['ds' => $name]) . '">' . h($name) . '</a>'
            . ($type === 'volume' ? ' <i>(volume)</i>' : ''), $name) ?>
     <?= td('<tt>' . size($used) . '</tt>', $used, 'right') ?>
     <?= td(bar($raw, $poolRaw) . '<tt>' . number_format($pct, 1) . '%</tt>', $pct) ?>

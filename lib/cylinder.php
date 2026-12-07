@@ -218,7 +218,8 @@ function patWhite($pat, int $x, int $y, int $yoff = 0): bool {
 // cylinder; dithered runs get their white dots as one dashed line over the colour.
 function cylinderImage(array $c) {
     $im = imagecreatetruecolor($c['w'], $c['h']);
-    $bg = imagecolorallocate($im, 0xc0, 0xc0, 0xc0);
+    $bg = imagecolorallocate($im, 0xc0, 0xc0, 0xc1);   // transparent: a colour nothing else uses
+    imagecolortransparent($im, $bg);
     $black = imagecolorallocate($im, 0, 0, 0);
     imagefill($im, 0, 0, $bg);
     $shade = function (array $rgb, float $m) use ($im) {
@@ -364,7 +365,7 @@ function cylinder(string $parent, array $datasets): string {
 const CACHE_DIR = '/var/cache/zfs-navigator';
 const CACHE_DAYS = 7;
 
-function cylinderKey(array $c): string { return md5(serialize($c)); }
+function cylinderKey(array $c): string { return md5('paper' . serialize($c)); }
 
 // Delete cached PNGs unused for CACHE_DAYS (the fast path below touches a file it serves).
 function sweepCache(): void {

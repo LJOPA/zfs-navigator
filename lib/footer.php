@@ -5,6 +5,7 @@ if (!defined('ZFSNAV')) { http_response_code(404); exit; }   // an include, not 
 <hr>
 <address>Generated <?= date('D M j H:i:s Y') ?> by <?= h($host) ?></address>
 </td></tr></table>
+</td></tr></table>
 
 <script type="text/javascript">
 <!--
@@ -17,7 +18,7 @@ function stripe(tb) {
   var j, n = 0;
   for (j = 0; j < tb.rows.length; j++)
     if (tb.rows[j].style.display != 'none')
-      tb.rows[j].setAttribute('bgcolor', n++ % 2 ? '#f0f0f0' : '#ffffff');
+      tb.rows[j].setAttribute('bgcolor', n++ % 2 ? '#e0ffff' : '#ffffff');
 }
 
 function sortKey(row, i, num) {

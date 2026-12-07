@@ -3,7 +3,7 @@
 ZFS Navigator is a small, read-only web browser for ZFS on FreeBSD: pool sizes and health, datasets, their
 properties and snapshots, the snapshot schedule, and I/O history. It is a PHP file per page,
 with shared includes in `lib/`, served by lighttpd, plus a once-a-minute collector for the
-graphs. The look is deliberately 1990s: plain HTML attributes, almost no CSS, and old-style
+graphs. The look is deliberately 1990s: plain HTML attributes, almost no CSS, dithered pictures and old-style
 JavaScript, so it works in old browsers too.
 
 It only ever runs `zpool list/status/get/iostat` and `zfs list/get`; it never changes anything.
@@ -21,7 +21,7 @@ It only ever runs `zpool list/status/get/iostat` and `zfs list/get`; it never ch
     to the youngest snapshot that still references it.
   - **Properties:** split into "configured here" and "inherited & defaults".
 - **A pool** (`pool.php?pool=NAME`): `zpool status` and its properties.
-- **Health of a pool** (`health.php?pool=NAME`)
+- **Performance & Health of a pool** (`health.php?pool=NAME`)
   - **Status:** the pool's state.
   - **Operations:** progress and time left for scrub, resilver, RAIDZ expansion, removal, trim
     and initialize.
@@ -35,6 +35,7 @@ It only ever runs `zpool list/status/get/iostat` and `zfs list/get`; it never ch
   - **Coverage charts:** one per dataset, showing how far back each snapshot's changes go.
   - **Coming up:** the next snapshots due.
 
+Picture buttons under the banner move between the pages.
 The sidebar holds display settings, kept in cookies:
 
 - **Units:** binary (KiB) or decimal (kB).
@@ -67,6 +68,7 @@ The package installs:
 | Path | What |
 |---|---|
 | `/usr/local/www/zfs-navigator/` | the pages (`index.php`, `dataset.php`, `pool.php`, `health.php`, `schedule.php`) and `lib/` (shared includes; requested directly they answer 404) |
+| `/usr/local/www/zfs-navigator/img/` | the header, button and icon pictures, with their credits |
 | `/usr/local/libexec/zfs-navigator/collect.php` | the collector |
 | `/usr/local/etc/cron.d/zfs-navigator` | runs the collector every minute as `www` (active at once) |
 | `/usr/local/etc/lighttpd/conf.d/zfs-navigator.conf` | serves the pages at `/zfs/` (not enabled until you do, below) |
@@ -135,3 +137,6 @@ the GNU General Public License as published by the Free Software Foundation, eit
 of the License, or (at your option) any later version. It is distributed in the hope that it
 will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
 or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.
+
+The pictures are made from other people's artwork: icons from KDE 1 (GNU GPL) and public-domain or
+CC0 photos. [art/vendor/README.md](art/vendor/README.md) lists each source.

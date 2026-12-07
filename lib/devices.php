@@ -150,7 +150,8 @@ function devicesLayout(string $pool, array $m): array {
 function devicesImage(array $L) {
     $im = imagecreatetruecolor($L['w'], $L['h']);
     $col = fn(string $hex) => imagecolorallocate($im, ...rgbOf($hex));
-    imagefill($im, 0, 0, $col('#c0c0c0'));
+    imagecolortransparent($im, $col('#c0c0c1'));      // see-through, so the page's paper shows
+    imagefill($im, 0, 0, $col('#c0c0c1'));
     $black = $col('#000000');
     $text = function (array $lines, int $cx, int $y, ?int $x0 = null) use ($im, $col) {   // centred unless $x0
         foreach ($lines as [$s, $font, $hex, $bold]) {

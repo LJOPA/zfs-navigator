@@ -47,7 +47,7 @@ Don't tag or call anything 1.0 until the user says so.
 `/usr/local/libexec/zfs-navigator` and `/usr/local/etc`, generates the packing list and manifest,
 and runs `pkg create`. `zfs-navigator.conf` (lighttpd: alias `/zfs/`, php-cgi for `/zfs/` only) and
 `zfs-navigator.cron` are templates (`%%PREFIX%%`, `%%WWWDIR%%`) installed as `@config` files. New
-`lib/*.php` files are picked up automatically; a new page must be added to `PAGES` in the script. Use `@config`, not `@sample`: plain `pkg create` has no ports-tree keywords.
+`lib/*.php` files and `img/*.png` are picked up automatically; a new page must be added to `PAGES` in the script. Use `@config`, not `@sample`: plain `pkg create` has no ports-tree keywords.
 
 To try a picture against made-up data (say, vdev types the real pool doesn't have), copy
 `lib/` to the NAS and load it from a CLI script with `define('ZFSNAV', 1); require 'lib/all.php';`.
@@ -66,10 +66,11 @@ Check visual changes in the browser too, since the pictures are what matter.
     `<small>`). Bars are tables, with an outer one-cell table for the outline (`barFrame()`)
     so there's no divider inside.
   - **Data tables:** the same idea: `TABLE` … `TABLE_END` wraps a borderless table in a one-cell
-    outline, with a grey (`#e0e0e0`) header row and body rows striped by `bgcolor` via `shade($i)`
-    (`#ffffff` / `#f0f0f0`). The sort/filter script re-stripes the visible rows (`stripe()`).
+    outline, with a warm grey (`#d4d0c8`) header row and body rows striped by `bgcolor` via `shade($i)`
+    (`#ffffff` / `#e0ffff`). The sort/filter script re-stripes the visible rows (`stripe()`).
     `BOX` is a single boxed cell (health status, `zpool status` output).
-  - **CSS:** essentially none; the user wants it minimal.
+  - **CSS:** essentially none; the user wants it minimal. The exceptions are the one font rule in
+    `lib/header.php` (`<font face>` doesn't reach into table cells) and the sort cursor.
   - **JavaScript:** ES3 / DOM level 1 only. No arrow functions, `let`/`const`, `forEach`,
     `dataset` or `closest`. It must work in old browsers; one modern line once broke the page.
 - **Pictures:**
@@ -95,8 +96,21 @@ Keep these unless the user changes them:
 - **Words:** units are **Binary (KiB…)** and **Decimal (kB…)**, never "base". Snapshot space
   goes to the **youngest snapshot that references it**, shown as **Holds** ("shared"
   confused them).
-- **Sidebar and nav:** display settings are radio buttons in a collapsible sidebar with no
-  "Show" heading; navigation is the navy top bar.
+- **Sidebar and nav:** display settings are radio buttons in a periwinkle sidebar with no "Show"
+  heading. The header's full host name comes from `RRD_DIR/hostname`, written hourly by
+  `collect.php`, so pages never wait on DNS. The banner is at the top; navigation is CompuServe 3.0-style buttons stacked at the top of the
+  sidebar, as wide as it, above the settings ("Hide", pinned to the bottom of the window, folds the whole sidebar away), each in
+  its own colour: a photo in shades of that colour on the left fading into the plain colour, the
+  whole button a soft cushion (edges lit top left, shaded bottom right, rounded corners inside a
+  dark hairline, as in CompuServe 3.0), and the name in bold italic sans-serif at the bottom right
+  (white; yellow and dimpled in for the current page). The health page's is **Performance & Health** (also
+  its heading).
+- **Background:** grey mottled paper. Pictures the app draws have transparent backgrounds so it
+  shows through, except the RRD graphs, which keep their plain grey (`BACK#C0C0C0`).
+- **Artwork:** small icons are KDE 1's only (hand-drawn ones stood out); photos are public domain
+  or CC0. Pages are divided by coloured section bars (`sectionBar()`, teal/maroon/purple) with large
+  icons, and dataset names in tables get small ones (`dsIcon()`). Restyle one page at a time,
+  taking colours, fonts, images and icons, not layout.
 - **Cylinder:** the log-scale setting affects only the cylinder, never bars or tables. Snapshot
   bands are dithered (Bayer / clustered dot, no stripes). Labels sit in one tidy column, joined
   by square leaders and brackets.
@@ -118,6 +132,9 @@ Keep these unless the user changes them:
 ## Ideas not yet requested (offer, don't do)
 
 - Gap-free pool latency from the cumulative `zpool iostat -w` histograms.
+- Draw the RRD graphs in advance: `collect.php` renders the day range (both units) each minute
+  into the cache, other ranges on demand and kept while they can't change. The health page
+  takes ~2.3 s, nearly all of it rrdtool (~0.2 s a graph on the Atom). Deferred in 0.3.3.
 - Wrap the devices diagram, which gets wide with many vdevs.
 - Test the JSON shapes for cache devices, spares, trim/initialize progress and device removal
   (`l2cache`, `spares`, `trim_state`/`trimmed`/`to_trim`, `removal_stats`) on a real pool;
@@ -157,6 +174,13 @@ Includes in `lib/` (each starts by answering 404 unless `ZFSNAV` is defined), in
 Loaded separately: `data.php` (the zfs/zpool data every page uses: `$pools`, `$datasets`,
 `$GEO`, `$snaps`, `$HELD`), `header.php` (head, top bar, sidebar) and `footer.php` (footer line
 and the sort/filter script).
+
+## Pictures (`img/`, `art/`)
+
+`img/` is committed and shipped. `python3 -I art/make.py` redraws it from `art/vendor/` (macOS
+only: photos are read with `sips`, button names drawn by `art/label.swift`). Sources, licences and
+what was altered are in `art/vendor/README.md`, which the package installs as `img/CREDITS.md`:
+keep it current.
 
 ## RRD files (collect.php)
 

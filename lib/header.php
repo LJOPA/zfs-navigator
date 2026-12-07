@@ -1,60 +1,83 @@
 <?php
-// ZFS Navigator: the top of every page: head, top bar and sidebar, up to the page's own content.
+// ZFS Navigator: the top of every page: head, banner, sidebar and navigation buttons, up to
+// the page's own content.
 // The page sets $view ('home', 'ds', 'pool', 'health', 'schedule' or 'missing'), and for the
 // health page $healthPool and $every (its refresh interval).
 if (!defined('ZFSNAV')) { http_response_code(404); exit; }   // an include, not a page
 
 $every = $every ?? 0;
-$host = php_uname('n');
+$host = gethostname();
+// The full name, as collect.php last looked it up: pages never wait on DNS themselves.
+$full = @file_get_contents(RRD_DIR . '/hostname');
+if (!str_contains($host, '.') && is_string($full) && str_starts_with(trim($full), "$host.")) $host = trim($full);
 ?><!doctype html>
 <html>
 <head>
 <meta charset="utf-8">
 <title>ZFS Navigator: <?= h($host) ?></title>
 <?php if ($every): ?><meta http-equiv="refresh" content="<?= $every ?>"><?php endif; ?>
-<style>th[data-sort] { cursor: pointer; }</style>
+<style>
+body, td, th { font-family: "MS Sans Serif", "Microsoft Sans Serif", Geneva, Arial, sans-serif; font-size: 13px; }
+th[data-sort] { cursor: pointer; }
+img.nav { display: block; }
+#fold { position: fixed; left: 8px; bottom: 0; }
+</style>
 </head>
-<body bgcolor="#c0c0c0" text="#000000" link="#0000ee" vlink="#551a8b">
-<?php // Top navigation: one bar across the page, the current page in bold without a link.
-$nav = ['home' => ['Pools &amp; Datasets', './']];
-foreach ($poolNames as $pn) $nav["health:$pn"] = ['Health of ' . h($pn), pageUrl('health.php', ['pool' => $pn])];
-$nav['schedule'] = ['Snapshot schedule', pageUrl('schedule.php')];
-$here = $view === 'health' ? "health:$healthPool" : $view;
-$items = [];
-foreach ($nav as $v => [$label, $href])
-    $items[] = $here === $v ? "<font color=\"#ffff00\"><b>$label</b></font>"
-                            : '<a href="' . h($href) . "\"><font color=\"#ffffff\"><b>$label</b></font></a>";
-?>
-<table width="100%" border="0" cellspacing="0" cellpadding="6" bgcolor="#000080"><tr><td>
-  <font color="#ffffff"><?= implode(' &nbsp;|&nbsp; ', $items) ?></font>
-</td></tr></table>
-<table width="100%" border="0" cellspacing="0" cellpadding="10"><tr>
-<?php if (setting('sidebar') === 'closed'): ?>
-<td width="16" valign="top" bgcolor="#a8a8a8">
-  <a href="<?= h(url(array_merge($_GET, ['sidebar' => 'open']))) ?>" title="Show the sidebar"><b>&raquo;</b></a>
-</td>
+<body bgcolor="#cccccc" background="img/paper.png" text="#000000" link="#0000ee" vlink="#551a8b">
+<?php $closed = setting('sidebar') === 'closed'; // the fold link stays at the bottom of the window ?>
+<div id="fold"><table width="<?= $closed ? 24 : 204 ?>" border="0" cellspacing="0" cellpadding="6" bgcolor="#666699"><tr><td align="<?= $closed ? 'center' : 'right' ?>"><?php if ($closed): ?>
+<a href="<?= h(url(array_merge($_GET, ['sidebar' => 'open']))) ?>" title="Show the sidebar"><font color="#ffffff"><b>&raquo;</b></font></a>
 <?php else: ?>
-<td width="170" valign="top" bgcolor="#a8a8a8" nowrap>
-  <div align="right"><small><a href="<?= h(url(array_merge($_GET, ['sidebar' => 'closed']))) ?>" title="Hide the sidebar">&laquo; Hide</a></small></div>
+<small><a href="<?= h(url(array_merge($_GET, ['sidebar' => 'closed']))) ?>" title="Hide the sidebar"><font color="#ffffff">&laquo; Hide</font></a></small>
+<?php endif; ?></td></tr></table></div>
+<table width="100%" border="0" cellspacing="0" cellpadding="8" bgcolor="#000050" background="img/banner.png"><tr>
+<td height="72" nowrap><font color="#ffffff" size="6" face="Arial Black, Arial, Helvetica"><b><i>ZFS Navigator</i></b></font><br>
+<font color="#ffff00"><b>on <?= h($host) ?></b></font></td>
+</tr></table>
+<table width="100%" border="0" cellspacing="0" cellpadding="0"><tr>
+<?php if ($closed): ?>
+<td width="24" bgcolor="#666699"><table width="24" border="0" cellspacing="0" cellpadding="0"><tr><td>&nbsp;</td></tr></table></td>
+<?php else: ?>
+<td width="204" valign="top" bgcolor="#666699" nowrap>
+<table width="204" border="0" cellspacing="0" cellpadding="0">
+<?php // Navigation: a button per page in its own colour, a photo fading into it and its name
+// drawn on it (art/make.py), as wide as the sidebar; the current one is pressed in. Then the
+// display settings. "Hide", pinned to the bottom of the window, folds the whole sidebar away.
+$nav = ['home' => ['platter', 'Pools &amp; Datasets', './', '']];
+foreach ($poolNames as $pn)                    // with several pools, each button says which
+    $nav["health:$pn"] = ['dashboard', 'Performance &amp; Health' . (count($poolNames) > 1 ? ': ' . h($pn) : ''),
+                          pageUrl('health.php', ['pool' => $pn]), count($poolNames) > 1 ? h($pn) : ''];
+$nav['schedule'] = ['clock', 'Snapshot schedule', pageUrl('schedule.php'), ''];
+$here = $view === 'health' ? "health:$healthPool" : $view;
+foreach ($nav as $v => [$pic, $label, $href, $caption]):
+    $current = $here === $v;
+    $face = '<img src="img/' . $pic . ($current ? '-on' : '') . ".png\" width=\"204\" height=\"76\" border=\"0\" class=\"nav\" alt=\"$label\">";
+    if (!$current) $face = '<a href="' . h($href) . "\">$face</a>"; ?>
+  <tr><td><?= $face ?></td></tr>
+<?php if ($caption !== ''): ?>  <tr><td align="center"><font color="#ffffff"><b><?= $caption ?></b></font></td></tr>
+<?php endif; ?>
+<?php endforeach; ?>
+  <tr><td><table border="0" cellspacing="0" cellpadding="10"><tr><td><br>
   <form method="get">
 <?php foreach ($_GET as $k => $v): if (is_string($v)): ?>
     <input type="hidden" name="<?= h($k) ?>" value="<?= h($v) ?>">
 <?php endif; endforeach; ?>
-<?php foreach (['units' => ['Units', ['1024' => 'Binary (KiB, MiB, GiB)', '1000' => 'Decimal (kB, MB, GB)']],
-                'scale' => ['Cylinder scale', ['linear' => 'Linear', 'log' => 'Logarithmic']],
-                'bands' => ['Snapshot groups', ['freq' => 'By frequency', 'age' => 'By age']]] as $name => [$title, $choices]): ?>
-    <b><?= $title ?></b><br>
+<?php foreach (['units' => ['ruler', 'Units', ['1024' => 'Binary (KiB, MiB, GiB)', '1000' => 'Decimal (kB, MB, GB)']],
+                'scale' => ['bars', 'Cylinder scale', ['linear' => 'Linear', 'log' => 'Logarithmic']],
+                'bands' => ['camera', 'Snapshot groups', ['freq' => 'By frequency', 'age' => 'By age']]] as $name => [$pic, $title, $choices]): ?>
+    <table border="0" cellspacing="0" cellpadding="0"><tr><td width="24" align="center" valign="middle"><?= icon($pic . '16', 20) ?></td>
+      <td valign="middle">&nbsp;<font color="#ffff00"><b><?= $title ?></b></font></td></tr></table>
 <?php foreach ($choices as $value => $label): ?>
     <input type="radio" name="<?= $name ?>" id="<?= "$name-$value" ?>" value="<?= $value ?>"<?= setting($name) === (string)$value ? ' checked' : '' ?> onclick="this.form.submit()">
-    <label for="<?= "$name-$value" ?>"><?= $label ?></label><br>
+    <label for="<?= "$name-$value" ?>"><font color="#ffffff"><?= $label ?></font></label><br>
 <?php endforeach; ?>
     <br>
 <?php endforeach; ?>
     <noscript><input type="submit" value="Set"></noscript>
   </form>
+  </td></tr></table></td></tr>
+  <tr><td height="28">&nbsp;</td></tr>
+</table>
 </td>
 <?php endif; ?>
-<td valign="top">
-<h1>ZFS Navigator <small>on <?= h($host) ?></small></h1>
-<hr>
-
+<td valign="top"><table width="100%" border="0" cellspacing="0" cellpadding="10"><tr><td>

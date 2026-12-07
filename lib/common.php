@@ -29,7 +29,7 @@ $_GET = array_filter($_GET, 'is_string');
 //   units:   1024 = binary prefixes (IEC: KiB, GiB…), 1000 = decimal prefixes (SI: kB, GB…)
 //   scale:   cylinder section heights linear or logarithmic in bytes
 //   bands:   cylinder snapshot space grouped by frequency (from the name) or by age
-//   sidebar: open or closed
+//   sidebar: open or closed (hidden, buttons and settings both)
 const SETTINGS = ['units' => ['1024', '1000'], 'scale' => ['linear', 'log'], 'bands' => ['freq', 'age'],
                   'sidebar' => ['open', 'closed']];
 if (array_intersect_key($_GET, SETTINGS)) {

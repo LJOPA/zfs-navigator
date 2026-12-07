@@ -218,7 +218,8 @@ function coverageX(array $c, int $t): int {
 
 function coverageImage(array $c) {
     $im = imagecreatetruecolor($c['w'], $c['h']);
-    $bg = imagecolorallocate($im, 0xc0, 0xc0, 0xc0);
+    $bg = imagecolorallocate($im, 0xc0, 0xc0, 0xc1);   // see-through, so the page's paper shows
+    imagecolortransparent($im, $bg);
     $black = imagecolorallocate($im, 0, 0, 0);
     $white = imagecolorallocate($im, 0xff, 0xff, 0xff);
     $grid = imagecolorallocate($im, 0xc8, 0xc8, 0xc8);

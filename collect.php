@@ -9,6 +9,8 @@
 //                     50 s with `zpool iostat` (it has no running totals), stored as averages;
 //                     plus 1/0 for each operation running at the sample's start (from
 //                     `zpool status -j`), which the page shades behind its graphs.
+//   hostname          the host's full name from DNS, refreshed hourly, for the pages' header
+//                     (so no page load waits on a DNS lookup).
 // Read-only towards ZFS: runs only `zpool list/iostat`, iostat, geom and sysctl.
 
 const RRD_DIR = '/var/db/zfs-navigator';
@@ -126,4 +128,15 @@ foreach ($procs as $pool => $fh) {
     ensureDs($file, POOL_DS);
     update($file, [$f[1], $f[2], $f[3], $f[4], $f[5], $f[6], $ms($f[9]), $ms($f[10]), $ms($f[7]), $ms($f[8]),
                    ...array_values($running[$pool])]);
+}
+
+// The full host name, looked up here, after the samples, at most once an hour.
+$named = RRD_DIR . '/hostname';
+if (!is_file($named) || filemtime($named) < time() - 3600) {
+    $short = gethostname();
+    $ip = gethostbyname($short);               // the name itself when it doesn't resolve
+    $full = $ip !== $short ? gethostbyaddr($ip) : false;
+    $tmp = "$named." . getmypid();
+    if (file_put_contents($tmp, (is_string($full) && str_starts_with($full, "$short.") ? $full : $short) . "\n") !== false)
+        rename($tmp, $named);
 }
