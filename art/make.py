@@ -371,20 +371,39 @@ STOPS = ((0, '#000050'), (260, '#000050'), (430, '#202080'), (660, '#6030a0'), (
 DRAWER = ('cabinet.jpg', (0, 180, 960, 440), 270, 325, .55)     # photo, crop, left, width, gamma
 
 
+def digit(p, left, top, ch, colour, height):
+    """One binary digit from the 5x7 font, scaled to height pixels and smoothed: each pixel
+    takes the colour in proportion to how much of it the scaled glyph covers (4x4 samples)."""
+    rows, k = base.FONT[ch].split(), height / 7
+    colour = base.rgb(colour)
+    for y in range(int(top), int(top + height) + 1):
+        for x in range(int(left), int(left + 5 * k) + 1):
+            if not (0 <= x < p.w and 0 <= y < p.h):
+                continue
+            hits = 0
+            for sy in range(4):
+                for sx in range(4):
+                    col = int((x + (sx + .5) / 4 - left) / k)
+                    row = int((y + (sy + .5) / 4 - top) / k)
+                    hits += 0 <= row < 7 and 0 <= col < 5 and rows[row][col] == '1'
+            if hits:
+                under = p.px[y][x]
+                p.px[y][x] = tuple(round(u + (c - u) * hits / 16) for u, c in zip(under[:3], colour)) + (255,)
+
+
 def bits(p):
     """Binary digits streaming out of the drawer's files: small, bright and crowded where they
-    leave it, then larger, further apart and fading as they drift off to the right."""
+    leave it, then growing, spreading out and fading as they drift off to the right."""
     chance = random.Random(11)
     x = 432.0
     while x < 1900:
         t = (x - 432) / 1468
         middle = 13 + 27 * min(1, t * 3)           # up out of the drawer, then level
         spread = 6 + 36 * min(1, t * 2.6)
+        height = 5 + 2 * min(1, t / .3)            # 5 pixels tall at the drawer, 7 further out
         used = []
         for _ in range(3 if t < .25 else 2 if t < .5 else 1):
-            small = t < .12
-            height = 5 if small else 7
-            y = int(min(p.h - height - 2, max(2, middle + chance.uniform(-spread, spread))))
+            y = int(min(p.h - 9, max(2, middle + chance.uniform(-spread, spread))))
             if any(abs(y - other) < 11 for other in used):
                 continue
             used.append(y)
@@ -392,19 +411,24 @@ def bits(p):
             bright = base.rgb('#e8ffff' if t < .2 else '#60f0f0')
             under = p.px[y + 3][left][:3]
             colour = '#%02x%02x%02x' % tuple(round(b + (u - b) * min(.85, t * 1.1)) for b, u in zip(bright, under))
-            p.text(left, y, chance.choice('01'), colour, small=small)
+            digit(p, left, y, chance.choice('01'), colour, height)
         x += 7 + 55 * t
 
 
+def blend(t, a, b):
+    """Colour a to colour b, smoothly, as t goes 0 to 1."""
+    return '#%02x%02x%02x' % tuple(round(p + (q - p) * t) for p, q in zip(base.rgb(a), base.rgb(b)))
+
+
 def banner():
-    """A 5120x88 header: navy for the title, then the gradient with an open filing drawer
+    """A 5120x88 header: navy for the title, then a smooth gradient with an open filing drawer
     worked into it and binary digits streaming out of the files."""
     w, h = 5120, BANNER_H
     p = base.Pic(w, h, '#000050')
     for (x0, c0), (x1, c1) in zip(STOPS, STOPS[1:]):
         for x in range(x0, x1):
             for y in range(h):
-                p.dot(x, y, mix(x, y, (x - x0) / (x1 - x0), c0, c1))
+                p.dot(x, y, blend((x - x0) / (x1 - x0), c0, c1))
 
     photo_name, box, left, width, gamma = DRAWER
     drawer = greys(photo_name, box, width, h)
@@ -417,8 +441,7 @@ def banner():
             colour = []
             for c in under:
                 lit = c * (.3 + 1.4 * v) if v < .5 else c + (255 - c) * (v - .5) * 1.7
-                value = (c + (lit - c) * fade) / 40       # steps of 40 keep the navy exact
-                colour.append(min(255, 40 * int(value + (BAYER[y % 4][x % 4] + .5) / 16)))
+                colour.append(min(255, max(0, round(c + (lit - c) * fade))))
             p.dot(x, y, '#%02x%02x%02x' % tuple(colour))
     bits(p)
     p.save('banner')
