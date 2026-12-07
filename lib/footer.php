@@ -1,5 +1,5 @@
 <?php
-// ZFS Navigator: the bottom of every page: the footer line and the sort/filter script.
+// ZFS Navigator: the bottom of every page: the footer line, the sort/filter script and fold().
 if (!defined('ZFSNAV')) { http_response_code(404); exit; }   // an include, not a page
 ?>
 <hr>
@@ -11,6 +11,23 @@ if (!defined('ZFSNAV')) { http_response_code(404); exit; }   // an include, not 
 <!--
 // Click a header to sort; type to filter. Old-style JavaScript (ES3, DOM level 1)
 // so it runs in old browsers too: no arrows, let/const, forEach, closest or dataset.
+// Fold the sidebar away (close) or bring it back without reloading, and remember it in the
+// zfssidebar cookie as ?sidebar= would. Returns false so the link isn't followed.
+function fold(close) {
+  var ids = ['side', 'fold-hide', 'strip', 'fold-show'], i, el;
+  for (i = 0; i < ids.length; i++) {
+    el = document.getElementById(ids[i]);
+    if (!el || !el.style) return true;           // can't: follow the link instead
+  }
+  for (i = 0; i < ids.length; i++)
+    document.getElementById(ids[i]).style.display = (i < 2) == close ? 'none' : '';
+  var until = new Date();
+  until.setTime(until.getTime() + 10 * 365 * 86400000);
+  document.cookie = 'zfssidebar=' + (close ? 'closed' : 'open') + '; expires=' + until.toUTCString()
+    + '; path=<?= h(cookiePath()) ?>; SameSite=Lax';
+  return false;
+}
+
 function cellText(el) { return typeof el.textContent == 'string' ? el.textContent : el.innerText; }
 
 // Shade the visible rows alternately again, as shade() does in PHP.

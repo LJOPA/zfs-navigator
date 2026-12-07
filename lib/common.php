@@ -32,13 +32,16 @@ $_GET = array_filter($_GET, 'is_string');
 //   sidebar: open or closed (hidden, buttons and settings both)
 const SETTINGS = ['units' => ['1024', '1000'], 'scale' => ['linear', 'log'], 'bands' => ['freq', 'age'],
                   'sidebar' => ['open', 'closed']];
+// The settings cookies' path: the app's folder, so every page shares them (footer.php's fold()
+// sets the sidebar one from the page too).
+function cookiePath(): string { return rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/'; }
 if (array_intersect_key($_GET, SETTINGS)) {
     $q = $_GET;
     foreach (SETTINGS as $name => $allowed) {
         if (!isset($q[$name])) continue;
         if (in_array($q[$name], $allowed, true))
             setcookie("zfs$name", $q[$name], ['expires' => time() + 10 * 365 * 86400,
-                'path' => rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/', 'samesite' => 'Lax']);
+                'path' => cookiePath(), 'samesite' => 'Lax']);
         unset($q[$name]);
     }
     $self = basename($_SERVER['SCRIPT_NAME']);     // back to the same page

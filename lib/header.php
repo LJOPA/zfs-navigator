@@ -24,21 +24,23 @@ img.nav { display: block; }
 </style>
 </head>
 <body bgcolor="#cccccc" background="img/paper.png" text="#000000" link="#0000ee" vlink="#551a8b">
-<?php $closed = setting('sidebar') === 'closed'; // the fold link stays at the bottom of the window ?>
-<div id="fold"><table width="<?= $closed ? 24 : 204 ?>" border="0" cellspacing="0" cellpadding="6" bgcolor="#666699"><tr><td align="<?= $closed ? 'center' : 'right' ?>"><?php if ($closed): ?>
-<a href="<?= h(url(array_merge($_GET, ['sidebar' => 'open']))) ?>" title="Show the sidebar"><font color="#ffffff"><b>&raquo;</b></font></a>
-<?php else: ?>
-<small><a href="<?= h(url(array_merge($_GET, ['sidebar' => 'closed']))) ?>" title="Hide the sidebar"><font color="#ffffff">&laquo; Hide</font></a></small>
-<?php endif; ?></td></tr></table></div>
+<?php // Both states are on the page, one of them hidden: the links reload it with ?sidebar=,
+// but where JavaScript runs, fold() (footer.php) swaps them in place and sets the cookie itself.
+// The fold link stays at the bottom of the window.
+$closed = setting('sidebar') === 'closed';
+$hidden = fn(bool $hide) => $hide ? ' style="display: none"' : ''; ?>
+<div id="fold"><table id="fold-hide" width="204" border="0" cellspacing="0" cellpadding="6" bgcolor="#666699"<?= $hidden($closed) ?>><tr><td align="right">
+<small><a href="<?= h(url(array_merge($_GET, ['sidebar' => 'closed']))) ?>" onclick="return fold(true)" title="Hide the sidebar"><font color="#ffffff">&laquo; Hide</font></a></small>
+</td></tr></table><table id="fold-show" width="24" border="0" cellspacing="0" cellpadding="6" bgcolor="#666699"<?= $hidden(!$closed) ?>><tr><td align="center">
+<a href="<?= h(url(array_merge($_GET, ['sidebar' => 'open']))) ?>" onclick="return fold(false)" title="Show the sidebar"><font color="#ffffff"><b>&raquo;</b></font></a>
+</td></tr></table></div>
 <table width="100%" border="0" cellspacing="0" cellpadding="8" bgcolor="#000050" background="img/banner.png"><tr>
 <td height="72" nowrap><font color="#ffffff" size="6" face="Arial Black, Arial, Helvetica"><b><i>ZFS Navigator</i></b></font><br>
 <font color="#ffff00"><b>on <?= h($host) ?></b></font></td>
 </tr></table>
 <table width="100%" border="0" cellspacing="0" cellpadding="0"><tr>
-<?php if ($closed): ?>
-<td width="24" bgcolor="#666699"><table width="24" border="0" cellspacing="0" cellpadding="0"><tr><td>&nbsp;</td></tr></table></td>
-<?php else: ?>
-<td width="204" valign="top" bgcolor="#666699" nowrap>
+<td id="strip" width="24" bgcolor="#666699"<?= $hidden(!$closed) ?>><table width="24" border="0" cellspacing="0" cellpadding="0"><tr><td>&nbsp;</td></tr></table></td>
+<td id="side" width="204" valign="top" bgcolor="#666699" nowrap<?= $hidden($closed) ?>>
 <table width="204" border="0" cellspacing="0" cellpadding="0">
 <?php // Navigation: a button per page in its own colour, a photo fading into it and its name
 // drawn on it (art/make.py), as wide as the sidebar; the current one is pressed in. Then the
@@ -79,5 +81,4 @@ foreach ($nav as $v => [$pic, $label, $href, $caption]):
   <tr><td height="28">&nbsp;</td></tr>
 </table>
 </td>
-<?php endif; ?>
 <td valign="top"><table width="100%" border="0" cellspacing="0" cellpadding="10"><tr><td>
