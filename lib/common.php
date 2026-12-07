@@ -87,12 +87,12 @@ function barFrame(string $cells, int $width): string {
 }
 
 // A 90s bar graph of $used out of $total: a two-cell table whose filled cell's width is
-// the share. Its colour goes by the real share: yellow from 80%, red from 90%.
-function bar(float $used, float $total): string {
+// the share. Its colour goes by the real share: yellow from 80%, red from 90%. $w pixels wide.
+function bar(float $used, float $total, int $w = 120): string {
     $real = $total > 0 ? 100 * $used / $total : 0;
     $pct = (int)max(0, min(100, round($real)));
     $col = $real >= 90 ? '#ff0000' : ($real >= 80 ? '#ffcc00' : '#000080');
     $fill = $pct > 0 ? "<td width=\"$pct%\" bgcolor=\"$col\">&nbsp;</td>" : '';
     $rest = $pct < 100 ? '<td bgcolor="#ffffff">&nbsp;</td>' : '';
-    return barFrame($fill . $rest, 120);
+    return barFrame($fill . $rest, $w);
 }

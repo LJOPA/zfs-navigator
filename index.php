@@ -150,7 +150,7 @@ require __DIR__ . '/lib/header.php';
            . icon($depth === 0 ? 'root16' : ($type === 'volume' ? 'volume16' : 'fs16')) . '&nbsp;<a href="' . pageUrl('dataset.php', ['ds' => $name]) . '">' . h($name) . '</a>'
            . ($type === 'volume' ? ' <i>(volume)</i>' : ''), $name) ?>
     <?= td('<tt>' . size($used) . '</tt>', $used, 'right') ?>
-    <?= td(bar($raw, $poolRaw) . '<tt>' . number_format($pct, 1) . '%</tt>', $pct) ?>
+    <?= td(bar($raw, $poolRaw, 80) . '<tt>' . number_format($pct, 1) . '%</tt>', $pct) ?>
     <?= td('<tt>' . size($realFree) . '</tt>', $realFree, 'right') ?>
     <?= td('<tt>' . size($refer) . '</tt>', $refer, 'right') ?>
     <?= td('<tt>' . size($usnap) . '</tt>', $usnap, 'right') ?>
