@@ -285,43 +285,49 @@ def lettering(text, colour, w, h, scale=1):
 
 
 def button(name, picture, text, tint, current, s=1):
-    """A navigation tab in its own colour, like the index tabs down the edge of an address book,
-    with the CompuServe 3.0 cushion: the picture fills it, rounded at the outer (left) corners
-    inside a dark hairline, its edges swelling up softly (lit from the top left, shaded at the
-    bottom right), the name lettered on it. The right side is square, against the page. On the
-    open tab (the current page) that side is open, running on into the band of the same colour
-    down the page's edge, and the name is yellow.
-    s is the scale: a picture s times the size gives the same tab with s times the pixels."""
+    """A navigation tab in its own colour, like an address book's index tabs, with the
+    CompuServe 3.0 cushion: the picture fills it, rounded at every corner inside a dark
+    hairline, its edges swelling up softly (lit from the top left, shaded at the bottom right),
+    the name lettered on it. The open tab (the current page) is pressed in: the cushion turns
+    into a dimple and the name moves a pixel and goes yellow. Outside the corners it is
+    transparent. s is the scale: a picture s times the size gives the same tab with s times
+    the pixels."""
     h, w = len(picture), len(picture[0])
     hex_of = lambda c: '#%02x%02x%02x' % tuple(int(round(v)) for v in c)
     line = tuple(c // 5 for c in base.rgb(tint))
-    radius, swell = 12 * s, 7 * s              # outer corner radius; how far in the edges rise
+    radius, swell = 10 * s, 7 * s              # corner radius; how far in the edges rise
 
     def inside(x, y):
-        """How far (x, y) is inside the tab's outline, in pixels; negative outside."""
-        if x < radius and (y < radius or y > h - 1 - radius):
-            cy = min(max(y, radius), h - 1 - radius)
-            return radius - ((x - radius) ** 2 + (y - cy) ** 2) ** .5
-        d = min(x, y, h - 1 - y)
-        return d if current else min(d, w - 1 - x)
+        """How far (x, y) is inside the rounded outline, in pixels; negative outside."""
+        cx = min(max(x, radius), w - 1 - radius)
+        cy = min(max(y, radius), h - 1 - radius)
+        if (cx, cy) == (x, y):
+            return min(x, y, w - 1 - x, h - 1 - y)
+        return radius - ((x - cx) ** 2 + (y - cy) ** 2) ** .5
 
     def height(x, y):
         d = min(1, max(0, (inside(x, y) - .5) / swell))
         return 1 - (1 - d) ** 2                # steep at the rim, flat in the middle
 
     p = base.Pic(w, h, hex_of(line))
+    move = s if current else 0
     pad = 4 * s
     words = lettering(text, 'ffff00' if current else 'ffffff', w - 2 * pad, h - 2 * pad, s)
     for y in range(h):
         for x in range(w):
             d = inside(x, y) / s                # in tab pixels, so the hairline stays one wide
+            if d < 0:                           # outside: fading out over a pixel, smoothly
+                p.px[y][x] = line + (int(255 * max(0, 1 + d)),)
+                continue
             if d < .5:
-                continue                       # the hairline and the corners outside it
+                continue                       # the hairline
             light = (height(x + .5, y) - height(x - .5, y) + height(x, y + .5) - height(x, y - .5)) * 2.4 * s
+            if current:
+                light = -light * .9
             c = picture[y][x]
             c = tuple(v + (255 - v) * light if light > 0 else v * (1 + light) for v in c)
             c = tuple(min(255, max(0, v)) for v in c)
-            wx, wy = x - pad, y - pad
+            wx, wy = x - pad - move, y - pad - move
             if 0 <= wx < w - 2 * pad and 0 <= wy < h - 2 * pad:
                 r, g, b, a = words[wy][wx]
                 c = tuple(min(255, top + under * (255 - a) / 255) for top, under in zip((r, g, b), c))
@@ -329,12 +335,17 @@ def button(name, picture, text, tint, current, s=1):
                 f = min(1, d - .5)
                 c = tuple(l + (v - l) * f for v, l in zip(c, line))
             p.dot(x, y, hex_of(c))
-    # The corners outside the rounded edge show the sidebar behind the tab.
-    for y in range(h):
-        for x in range(radius):
-            d = inside(x, y) / s
-            if d < 0:                           # fading out over a pixel, for a smooth curve
-                p.px[y][x] = p.px[y][x][:3] + (int(255 * max(0, 1 + d)),)
+    p.save(name)
+
+
+def band(name, tint, w=32):
+    """The strip down the page's edge beside the open tab: its colour, fading out to the right
+    (a tile w wide, repeated down the page)."""
+    p = base.Pic(w, 4)
+    for x in range(w):
+        a = int(round(255 * (1 - x / w) ** 1.6))
+        for y in range(4):
+            p.px[y][x] = base.rgb(tint) + (a,)
     p.save(name)
 
 
@@ -474,3 +485,4 @@ if __name__ == '__main__':
             picture = tinted(source, box, tint, BUTTON_W * s, BUTTON_H * s, PHOTO_W * s, gamma)
             button(name + suffix, picture, text, tint, False, s)
             button(name + '-on' + suffix, picture, text, tint, True, s)
+        band(name + '-band', tint)

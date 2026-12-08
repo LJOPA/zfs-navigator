@@ -31,10 +31,10 @@ p.note { max-width: 720px; }
 // The fold link stays at the bottom of the window.
 $closed = setting('sidebar') === 'closed';
 $hidden = fn(bool $hide) => $hide ? ' style="display: none"' : ''; ?>
-<div id="fold"><table id="fold-hide" width="204" border="0" cellspacing="0" cellpadding="6" bgcolor="#666699"<?= $hidden($closed) ?>><tr><td align="right">
-<a href="<?= h(url(array_merge($_GET, ['sidebar' => 'closed']))) ?>" onclick="return fold(true)" title="Hide the sidebar"><font color="#ffffff">&laquo; Hide</font></a>
-</td></tr></table><table id="fold-show" width="24" border="0" cellspacing="0" cellpadding="6" bgcolor="#666699"<?= $hidden(!$closed) ?>><tr><td align="center">
-<a href="<?= h(url(array_merge($_GET, ['sidebar' => 'open']))) ?>" onclick="return fold(false)" title="Show the sidebar"><font color="#ffffff"><b>&raquo;</b></font></a>
+<div id="fold"><table id="fold-hide" width="204" border="0" cellspacing="0" cellpadding="6" bgcolor="#cccccc" background="img/paper.png"<?= $hidden($closed) ?>><tr><td align="right">
+<a href="<?= h(url(array_merge($_GET, ['sidebar' => 'closed']))) ?>" onclick="return fold(true)" title="Hide the sidebar"><font color="#600020"><b>&laquo; Hide</b></font></a>
+</td></tr></table><table id="fold-show" width="24" border="0" cellspacing="0" cellpadding="6" bgcolor="#cccccc" background="img/paper.png"<?= $hidden(!$closed) ?>><tr><td align="center">
+<a href="<?= h(url(array_merge($_GET, ['sidebar' => 'open']))) ?>" onclick="return fold(false)" title="Show the sidebar"><font color="#600020"><b>&raquo;</b></font></a>
 </td></tr></table></div>
 <table width="100%" border="0" cellspacing="0" cellpadding="8" bgcolor="#600020" background="img/banner.png"><tr>
 <td height="72" nowrap><font color="#ffffff" size="6" face="Arial Black, Arial, Helvetica"><b><i>ZFS Navigator</i></b></font><br>
@@ -42,29 +42,29 @@ $hidden = fn(bool $hide) => $hide ? ' style="display: none"' : ''; ?>
 </tr></table>
 <table width="100%" border="0" cellspacing="0" cellpadding="0"><tr><td height="10"></td></tr></table>
 <table width="100%" border="0" cellspacing="0" cellpadding="0"><tr>
-<td id="strip" width="24" bgcolor="#666699"<?= $hidden(!$closed) ?>><table width="24" border="0" cellspacing="0" cellpadding="0"><tr><td>&nbsp;</td></tr></table></td>
-<td id="side" width="204" valign="top" bgcolor="#666699" nowrap<?= $hidden($closed) ?>>
+<td id="strip" width="24"<?= $hidden(!$closed) ?>><table width="24" border="0" cellspacing="0" cellpadding="0"><tr><td>&nbsp;</td></tr></table></td>
+<td id="side" width="204" valign="top" nowrap<?= $hidden($closed) ?>>
 <table width="204" border="0" cellspacing="0" cellpadding="0">
 <?php // Navigation: an index tab per page in its own colour, a photo fading into it and its name
 // drawn on it (art/make.py), as wide as the sidebar. The open one (the current page; the
-// dataset and pool pages count as Pools & Datasets) runs on into a band of its colour down the
-// page's edge. Then the display settings. "Hide", pinned to the bottom of the window, folds
-// the whole sidebar away. Colours as in art/make.py's BUTTONS.
-$nav = ['home' => ['platter', 'Pools &amp; Datasets', './', '', '#10a0a0']];
+// dataset and pool pages count as Pools & Datasets) is pressed in, and a strip of its colour
+// (img/NAME-band.png) fades out rightwards down the page's edge. Then the display settings.
+// "Hide", pinned to the bottom of the window, folds the whole sidebar away.
+$nav = ['home' => ['platter', 'Pools &amp; Datasets', './', '']];
 foreach ($poolNames as $pn)                    // with several pools, each button says which
     $nav["health:$pn"] = ['dashboard', 'Performance &amp; Health' . (count($poolNames) > 1 ? ': ' . h($pn) : ''),
-                          pageUrl('health.php', ['pool' => $pn]), count($poolNames) > 1 ? h($pn) : '', '#d04028'];
-$nav['schedule'] = ['clock', 'Snapshot schedule', pageUrl('schedule.php'), '', '#8848c0'];
+                          pageUrl('health.php', ['pool' => $pn]), count($poolNames) > 1 ? h($pn) : ''];
+$nav['schedule'] = ['clock', 'Snapshot schedule', pageUrl('schedule.php'), ''];
 $here = match ($view) { 'health' => "health:$healthPool", 'ds', 'pool' => 'home', default => $view };
-$band = '#666699';                             // no tab open (a missing page): the sidebar's own
-foreach ($nav as $v => [$pic, $label, $href, $caption, $tint]):
+$band = '';                                     // no tab open (a missing page): no strip
+foreach ($nav as $v => [$pic, $label, $href, $caption]):
     $open = $here === $v;
-    if ($open) $band = $tint;
+    if ($open) $band = $pic;
     $file = 'img/' . $pic . ($open ? '-on' : '');      // and a double-size copy for sharp screens
     $face = "<img src=\"$file.png\" srcset=\"$file-2x.png 2x\" width=\"204\" height=\"76\" border=\"0\" class=\"nav\" alt=\"$label\">";
     if (!$open || $view === 'ds' || $view === 'pool') $face = '<a href="' . h($href) . "\">$face</a>"; ?>
   <tr><td><?= $face ?></td></tr>
-<?php if ($caption !== ''): ?>  <tr><td align="center"><font color="#ffffff"><b><?= $caption ?></b></font></td></tr>
+<?php if ($caption !== ''): ?>  <tr><td align="center"><b><?= $caption ?></b></td></tr>
 <?php endif; ?>
 <?php endforeach; ?>
   <tr><td><table border="0" cellspacing="0" cellpadding="10"><tr><td><br>
@@ -76,10 +76,10 @@ foreach ($nav as $v => [$pic, $label, $href, $caption, $tint]):
                 'scale' => ['bars', 'Cylinder scale', ['linear' => 'Linear', 'log' => 'Logarithmic']],
                 'bands' => ['camera', 'Snapshot groups', ['freq' => 'By frequency', 'age' => 'By age']]] as $name => [$pic, $title, $choices]): ?>
     <table border="0" cellspacing="0" cellpadding="0"><tr><td width="24" align="center" valign="middle"><?= icon($pic . '16', 20) ?></td>
-      <td valign="middle">&nbsp;<font color="#ffff00"><b><?= $title ?></b></font></td></tr></table>
+      <td valign="middle">&nbsp;<font color="#600020"><b><?= $title ?></b></font></td></tr></table>
 <?php foreach ($choices as $value => $label): ?>
     <input type="radio" name="<?= $name ?>" id="<?= "$name-$value" ?>" value="<?= $value ?>"<?= setting($name) === (string)$value ? ' checked' : '' ?> onclick="this.form.submit()">
-    <label for="<?= "$name-$value" ?>"><font color="#ffffff"><?= $label ?></font></label><br>
+    <label for="<?= "$name-$value" ?>"><?= $label ?></label><br>
 <?php endforeach; ?>
     <br>
 <?php endforeach; ?>
@@ -89,5 +89,5 @@ foreach ($nav as $v => [$pic, $label, $href, $caption, $tint]):
   <tr><td height="28">&nbsp;</td></tr>
 </table>
 </td>
-<td id="band" width="8" bgcolor="<?= $band ?>"<?= $hidden($closed) ?>><table width="8" border="0" cellspacing="0" cellpadding="0"><tr><td></td></tr></table></td>
+<td id="band" width="32"<?= $band !== '' ? " background=\"img/$band-band.png\"" : '' ?><?= $hidden($closed) ?>><table width="32" border="0" cellspacing="0" cellpadding="0"><tr><td></td></tr></table></td>
 <td valign="top"><table width="100%" border="0" cellspacing="0" cellpadding="10"><tr><td>

@@ -100,17 +100,18 @@ Keep these unless the user changes them:
 - **Words:** units are **Binary (KiB…)** and **Decimal (kB…)**, never "base". Snapshot space
   goes to the **youngest snapshot that references it**, shown as **Holds** ("shared"
   confused them).
-- **Sidebar and nav:** display settings are radio buttons in a periwinkle sidebar with no "Show"
+- **Sidebar and nav:** display settings are radio buttons in the sidebar with no "Show"
   heading. The header's full host name comes from `RRD_DIR/hostname`, written hourly by
   `collect.php`, so pages never wait on DNS. The banner is at the top, warm (burgundy through orange to gold, as in the CompuServe splash screens), with a strip of paper below it; navigation is address-book index tabs
   stacked at the top of the sidebar, full size (as wide as it, 76 px tall), above the settings
   ("Hide", pinned to the bottom of the window, folds the whole sidebar away in place, no reload),
   each in its own colour: a photo in shades of that colour on the left fading into the plain
   colour, the whole tab a soft CompuServe 3.0 cushion (edges lit top left, shaded bottom right,
-  rounded outer corners inside a dark hairline, square against the page), and the name in bold
-  italic sans-serif at the bottom right. The open tab (the current page; dataset and pool pages
-  count as Pools & Datasets) has a yellow name and runs on into a band of its colour down the
-  page's edge. The health page's is **Performance & Health** (also
+  every corner rounded inside a dark hairline), and the name in bold italic sans-serif at the
+  bottom right. The open tab (the current page; dataset and pool pages count as Pools &
+  Datasets) is pressed in with a yellow name, and a strip of its colour fades out rightwards
+  down the page's edge. The sidebar has no colour of its own: the paper shows through, with
+  burgundy headings and black labels. The health page's is **Performance & Health** (also
   its heading).
 - **Background:** grey mottled paper. Pictures the app draws have transparent backgrounds so it
   shows through, except the RRD graphs, which keep their plain grey (`BACK#C0C0C0`).
