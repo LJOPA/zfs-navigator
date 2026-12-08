@@ -37,7 +37,11 @@ ssh HOST 'rrdtool last /var/db/zfs-navigator/pool-POOL.rrd; date +%s'
 ssh HOST 'doas -u www ls -lt /var/cache/zfs-navigator'
 ```
 
-Ask before creating a remote or pushing.
+Ask before creating a remote or pushing, and always ask before creating, moving or deleting a
+tag.
+
+**Branches:** keep incremental changes on a branch, never straight on `main`. Commit each step
+there; it reaches `main` only when the user asks for the merge.
 
 **Versions** stay below 1.0 for now: `VERSION` holds it (the build refuses anything else) and
 tags are `v` + `VERSION`. A new feature or a change in behaviour bumps MINOR, a fix bumps PATCH.
