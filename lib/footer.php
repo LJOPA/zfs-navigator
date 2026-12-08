@@ -14,13 +14,13 @@ if (!defined('ZFSNAV')) { http_response_code(404); exit; }   // an include, not 
 // Fold the sidebar away (close) or bring it back without reloading, and remember it in the
 // zfssidebar cookie as ?sidebar= would. Returns false so the link isn't followed.
 function fold(close) {
-  var ids = ['side', 'fold-hide', 'strip', 'fold-show'], i, el;
+  var ids = ['side', 'band', 'fold-hide', 'strip', 'fold-show'], i, el;
   for (i = 0; i < ids.length; i++) {
     el = document.getElementById(ids[i]);
     if (!el || !el.style) return true;           // can't: follow the link instead
   }
   for (i = 0; i < ids.length; i++)
-    document.getElementById(ids[i]).style.display = (i < 2) == close ? 'none' : '';
+    document.getElementById(ids[i]).style.display = (i < 3) == close ? 'none' : '';
   var until = new Date();
   until.setTime(until.getTime() + 10 * 365 * 86400000);
   document.cookie = 'zfssidebar=' + (close ? 'closed' : 'open') + '; expires=' + until.toUTCString()

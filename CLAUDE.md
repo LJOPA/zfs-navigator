@@ -102,12 +102,15 @@ Keep these unless the user changes them:
   confused them).
 - **Sidebar and nav:** display settings are radio buttons in a periwinkle sidebar with no "Show"
   heading. The header's full host name comes from `RRD_DIR/hostname`, written hourly by
-  `collect.php`, so pages never wait on DNS. The banner is at the top, warm (burgundy through orange to gold, as in the CompuServe splash screens), with a strip of paper below it; navigation is CompuServe 3.0-style buttons stacked at the top of the
-  sidebar, as wide as it, above the settings ("Hide", pinned to the bottom of the window, folds the whole sidebar away in place, no reload), each in
-  its own colour: a photo in shades of that colour on the left fading into the plain colour, the
-  whole button a soft cushion (edges lit top left, shaded bottom right, rounded corners inside a
-  dark hairline, as in CompuServe 3.0), and the name in bold italic sans-serif at the bottom right
-  (white; yellow and dimpled in for the current page). The health page's is **Performance & Health** (also
+  `collect.php`, so pages never wait on DNS. The banner is at the top, warm (burgundy through orange to gold, as in the CompuServe splash screens), with a strip of paper below it; navigation is address-book index tabs
+  stacked at the top of the sidebar, full size (as wide as it, 76 px tall), above the settings
+  ("Hide", pinned to the bottom of the window, folds the whole sidebar away in place, no reload),
+  each in its own colour: a photo in shades of that colour on the left fading into the plain
+  colour, the whole tab a soft CompuServe 3.0 cushion (edges lit top left, shaded bottom right,
+  rounded outer corners inside a dark hairline, square against the page), and the name in bold
+  italic sans-serif at the bottom right. The open tab (the current page; dataset and pool pages
+  count as Pools & Datasets) has a yellow name and runs on into a band of its colour down the
+  page's edge. The health page's is **Performance & Health** (also
   its heading).
 - **Background:** grey mottled paper. Pictures the app draws have transparent backgrounds so it
   shows through, except the RRD graphs, which keep their plain grey (`BACK#C0C0C0`).

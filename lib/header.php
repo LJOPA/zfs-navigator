@@ -45,20 +45,24 @@ $hidden = fn(bool $hide) => $hide ? ' style="display: none"' : ''; ?>
 <td id="strip" width="24" bgcolor="#666699"<?= $hidden(!$closed) ?>><table width="24" border="0" cellspacing="0" cellpadding="0"><tr><td>&nbsp;</td></tr></table></td>
 <td id="side" width="204" valign="top" bgcolor="#666699" nowrap<?= $hidden($closed) ?>>
 <table width="204" border="0" cellspacing="0" cellpadding="0">
-<?php // Navigation: a button per page in its own colour, a photo fading into it and its name
-// drawn on it (art/make.py), as wide as the sidebar; the current one is pressed in. Then the
-// display settings. "Hide", pinned to the bottom of the window, folds the whole sidebar away.
-$nav = ['home' => ['platter', 'Pools &amp; Datasets', './', '']];
+<?php // Navigation: an index tab per page in its own colour, a photo fading into it and its name
+// drawn on it (art/make.py), as wide as the sidebar. The open one (the current page; the
+// dataset and pool pages count as Pools & Datasets) runs on into a band of its colour down the
+// page's edge. Then the display settings. "Hide", pinned to the bottom of the window, folds
+// the whole sidebar away. Colours as in art/make.py's BUTTONS.
+$nav = ['home' => ['platter', 'Pools &amp; Datasets', './', '', '#10a0a0']];
 foreach ($poolNames as $pn)                    // with several pools, each button says which
     $nav["health:$pn"] = ['dashboard', 'Performance &amp; Health' . (count($poolNames) > 1 ? ': ' . h($pn) : ''),
-                          pageUrl('health.php', ['pool' => $pn]), count($poolNames) > 1 ? h($pn) : ''];
-$nav['schedule'] = ['clock', 'Snapshot schedule', pageUrl('schedule.php'), ''];
-$here = $view === 'health' ? "health:$healthPool" : $view;
-foreach ($nav as $v => [$pic, $label, $href, $caption]):
-    $current = $here === $v;
-    $file = 'img/' . $pic . ($current ? '-on' : '');   // and a double-size copy for sharp screens
+                          pageUrl('health.php', ['pool' => $pn]), count($poolNames) > 1 ? h($pn) : '', '#d04028'];
+$nav['schedule'] = ['clock', 'Snapshot schedule', pageUrl('schedule.php'), '', '#8848c0'];
+$here = match ($view) { 'health' => "health:$healthPool", 'ds', 'pool' => 'home', default => $view };
+$band = '#666699';                             // no tab open (a missing page): the sidebar's own
+foreach ($nav as $v => [$pic, $label, $href, $caption, $tint]):
+    $open = $here === $v;
+    if ($open) $band = $tint;
+    $file = 'img/' . $pic . ($open ? '-on' : '');      // and a double-size copy for sharp screens
     $face = "<img src=\"$file.png\" srcset=\"$file-2x.png 2x\" width=\"204\" height=\"76\" border=\"0\" class=\"nav\" alt=\"$label\">";
-    if (!$current) $face = '<a href="' . h($href) . "\">$face</a>"; ?>
+    if (!$open || $view === 'ds' || $view === 'pool') $face = '<a href="' . h($href) . "\">$face</a>"; ?>
   <tr><td><?= $face ?></td></tr>
 <?php if ($caption !== ''): ?>  <tr><td align="center"><font color="#ffffff"><b><?= $caption ?></b></font></td></tr>
 <?php endif; ?>
@@ -85,4 +89,5 @@ foreach ($nav as $v => [$pic, $label, $href, $caption]):
   <tr><td height="28">&nbsp;</td></tr>
 </table>
 </td>
+<td id="band" width="8" bgcolor="<?= $band ?>"<?= $hidden($closed) ?>><table width="8" border="0" cellspacing="0" cellpadding="0"><tr><td></td></tr></table></td>
 <td valign="top"><table width="100%" border="0" cellspacing="0" cellpadding="10"><tr><td>

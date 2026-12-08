@@ -35,7 +35,7 @@ It only ever runs `zpool list/status/get/iostat` and `zfs list/get`; it never ch
   - **Coverage charts:** one per dataset, showing how far back each snapshot's changes go.
   - **Coming up:** the next snapshots due.
 
-Picture buttons under the banner move between the pages.
+Picture tabs in the sidebar, like an address book's index tabs, move between the pages.
 The sidebar holds display settings, kept in cookies:
 
 - **Units:** binary (KiB) or decimal (kB).
