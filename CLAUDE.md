@@ -105,18 +105,19 @@ Keep these unless the user changes them:
   `collect.php`, so pages never wait on DNS. The banner is at the top, warm (burgundy through orange to gold, as in the CompuServe splash screens), with a strip of paper below it; navigation is address-book index tabs
   stacked at the top of the sidebar, full size (as wide as it, 76 px tall), each in its own
   colour: a photo in shades of that colour on the left fading into the plain colour, the whole
-  tab a soft CompuServe 3.0 cushion (edges lit top left, shaded bottom right, every corner
+  tab a soft CompuServe 3.0 cushion (edges lit top left, shaded bottom right, outer corners
   rounded inside a dark hairline), and the name in bold italic sans-serif at the bottom right.
   The open tab (the current page; dataset and pool pages count as Pools & Datasets) is pressed
-  in with a yellow name; its right side is open, flattening to the plain colour, and its top
-  and bottom edges curve outward into a strip of its colour that fades out rightwards down the
-  page's edge. The curves go round the corners of the tabs above and below (a square of its
-  colour behind them, `img/NAME-above/below.png`); above the first tab is a cap
-  (`img/NAME-cap.png` when it's open), below the last the settings. The settings and « Hide
-  (which folds the whole sidebar away in place, no reload; » brings it back, pinned to the
-  bottom of the window) sit in their own grey tab, always pressed in and never joined to a
-  strip, drawn in slices (`img/settings-*.png`). The sidebar has no colour of its own: the
-  paper shows through. Headings there are burgundy, labels black. The health page's is **Performance & Health** (also
+  in with a yellow name; its right side is open, flattening to the plain colour, running on
+  into a strip of its colour that eases out rightwards down the page's edge. Its bottom edge
+  (and top, except on the first tab, whose top stays flat) curves outward into the strip. The
+  other tabs run under the page: its edge is a dark line over their right ends with a shadow
+  falling on them, and next to the open tab its curve cuts across their corner in its colour
+  (`img/NAME-above-OPEN.png`, `-below-OPEN`). The settings and « Hide (which folds the whole
+  sidebar away in place, no reload; » brings it back, pinned to the bottom of the window) sit
+  in their own grey tab, always pressed in, under the page like the rest and never open,
+  drawn in slices (`img/settings-*.png`). The sidebar has no colour of its own: the paper
+  shows through. Headings there are burgundy, labels black. The health page's is **Performance & Health** (also
   its heading).
 - **Background:** grey mottled paper. Pictures the app draws have transparent backgrounds so it
   shows through, except the RRD graphs, which keep their plain grey (`BACK#C0C0C0`).
