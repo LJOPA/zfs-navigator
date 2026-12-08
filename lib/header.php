@@ -40,6 +40,7 @@ $hidden = fn(bool $hide) => $hide ? ' style="display: none"' : ''; ?>
 <td height="72" nowrap><font color="#ffffff" size="6" face="Arial Black, Arial, Helvetica"><b><i>ZFS Navigator</i></b></font><br>
 <font color="#ffff00"><b>on <?= h($host) ?></b></font></td>
 </tr></table>
+<table width="100%" border="0" cellspacing="0" cellpadding="0"><tr><td height="10"></td></tr></table>
 <table width="100%" border="0" cellspacing="0" cellpadding="0"><tr>
 <td id="strip" width="24" bgcolor="#666699"<?= $hidden(!$closed) ?>><table width="24" border="0" cellspacing="0" cellpadding="0"><tr><td>&nbsp;</td></tr></table></td>
 <td id="side" width="204" valign="top" bgcolor="#666699" nowrap<?= $hidden($closed) ?>>
