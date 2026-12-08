@@ -284,29 +284,28 @@ def lettering(text, colour, w, h, scale=1):
     return [[data[(y * w + x) * 4:(y * w + x) * 4 + 4] for x in range(w)] for y in range(h)]
 
 
-def button(name, picture, text, tint, current, s=1):
+def tab(picture, text, tint, pressed, joined, s=1):
     """A navigation tab in its own colour, like an address book's index tabs, with the
     CompuServe 3.0 cushion: the picture fills it, rounded at every corner inside a dark
     hairline, its edges swelling up softly (lit from the top left, shaded at the bottom right),
-    the name lettered on it. Outside the corners it is transparent. The open tab (the current
-    page) is pressed in: the cushion turns into a dimple and the name moves a pixel and goes
-    yellow; its right side is square and open, running on into the strip of its colour down
-    the page, and the tabs above and below it curve into that strip at their own rounded
-    corners (corner() fills what shows behind them). s is the scale: a picture s times the
-    size gives the same tab with s times the pixels."""
+    the name lettered on it. Outside the corners it is transparent. Pressed in, the cushion
+    turns into a dimple and the name moves a pixel and goes yellow. Joined (the open tab, the
+    current page), its right side is open: its top and bottom edges sweep outward round the
+    corners of the tabs above and below (centred just outside it) into the strip of its colour
+    down the page, the dimple flattening out on the way so it meets the strip in the plain
+    colour; corner() and cap() fill what shows behind those corners. s is the scale: a picture
+    s times the size gives the same tab with s times the pixels. Returns the picture."""
     h, w = len(picture), len(picture[0])
     hex_of = lambda c: '#%02x%02x%02x' % tuple(int(round(v)) for v in c)
     line = tuple(c // 5 for c in base.rgb(tint))
-    radius, swell = 10 * s, 7 * s              # corner radius; how far in the edges rise
+    radius, swell = RADIUS * s, 7 * s          # corner radius; how far in the edges rise
 
     def inside(x, y):
-        """How far (x, y) is inside the rounded outline, in pixels; negative outside."""
-        if current and x > radius:
-            # The open tab: no right edge, and its top and bottom edges sweep out round the
-            # corners of the tabs above and below (centred just outside it) into the strip.
+        """How far (x, y) is inside the outline, in pixels; negative outside."""
+        if joined and x > radius:
             over = max(0, x - (w - 1 - radius))
-            return min((over ** 2 + (y + radius) ** 2) ** .5,
-                       (over ** 2 + (h - 1 + radius - y) ** 2) ** .5) - radius
+            return min((over ** 2 + (y + 1 + radius) ** 2) ** .5 - 1,
+                       (over ** 2 + (h + radius - y) ** 2) ** .5 - 1) - radius
         cx = min(max(x, radius), w - 1 - radius)
         cy = min(max(y, radius), h - 1 - radius)
         if (cx, cy) == (x, y):
@@ -318,9 +317,9 @@ def button(name, picture, text, tint, current, s=1):
         return 1 - (1 - d) ** 2                # steep at the rim, flat in the middle
 
     p = base.Pic(w, h, hex_of(line))
-    move = s if current else 0
+    move = s if pressed else 0
     pad = 4 * s
-    words = lettering(text, 'ffff00' if current else 'ffffff', w - 2 * pad, h - 2 * pad, s)
+    words = lettering(text, 'ffff00' if pressed else 'ffffff', w - 2 * pad, h - 2 * pad, s) if text else None
     for y in range(h):
         for x in range(w):
             d = inside(x, y) / s                # in tab pixels, so the hairline stays one wide
@@ -330,31 +329,64 @@ def button(name, picture, text, tint, current, s=1):
             if d < .5:
                 continue                       # the hairline
             light = (height(x + .5, y) - height(x - .5, y) + height(x, y + .5) - height(x, y - .5)) * 2.4 * s
-            if current:
+            if pressed:
                 light = -light * .9
+            if joined:                         # flat by the time it reaches the strip
+                light *= min(1, max(0, (w - 1 - radius - x) / (3 * radius)))
             c = picture[y][x]
             c = tuple(v + (255 - v) * light if light > 0 else v * (1 + light) for v in c)
             c = tuple(min(255, max(0, v)) for v in c)
             wx, wy = x - pad - move, y - pad - move
-            if 0 <= wx < w - 2 * pad and 0 <= wy < h - 2 * pad:
+            if words and 0 <= wx < w - 2 * pad and 0 <= wy < h - 2 * pad:
                 r, g, b, a = words[wy][wx]
                 c = tuple(min(255, top + under * (255 - a) / 255) for top, under in zip((r, g, b), c))
             if d < 1.5:                        # soften the rounded edge into the hairline
                 f = min(1, d - .5)
                 c = tuple(l + (v - l) * f for v, l in zip(c, line))
             p.dot(x, y, hex_of(c))
-    p.save(name)
+    return p
 
 
-def corner(name, tint, where, w=204, h=76, radius=10):
+RADIUS = 10       # the tabs' corner radius, in CSS pixels
+
+
+def corner(name, tint, where, w=204, h=76):
     """What shows behind a tab next to the open one: a square of the open tab's colour at its
     top or bottom right, which its rounded corner cuts into a curve joining the open tab to
-    its strip."""
+    its strip. (A background, so drawn once, at the page's own scale.)"""
     p = base.Pic(w, h)
-    for y in range(h - radius, h) if where == 'bottom' else range(radius):
-        for x in range(w - radius, w):
+    for y in range(h - RADIUS, h) if where == 'bottom' else range(RADIUS):
+        for x in range(w - RADIUS, w):
             p.px[y][x] = base.rgb(tint) + (255,)
     p.save(name)
+
+
+def cap(tint, s=1, w=204):
+    """A strip RADIUS high above the first tab: empty, or when that tab is open the curve its
+    top edge sweeps up into the strip along, as if round the corner of a tab above."""
+    r, W = RADIUS * s, w * s
+    line, t = tuple(c // 5 for c in base.rgb(tint)), base.rgb(tint)
+    p = base.Pic(W, r)
+    for y in range(r):
+        for x in range(W - r - 1, W):
+            d = ((x - (W - 1 - r)) ** 2 + (y + 1) ** 2) ** .5 / s - RADIUS
+            # (centred where the corner of a tab above would be; d < 0 is inside that tab)
+            if d > 0:
+                f = min(1, d)                      # its hairline, then the colour
+                colour = tuple(round(l + (v - l) * max(0, min(1, d - 1))) for l, v in zip(line, t))
+                p.px[y][x] = colour + (int(255 * f),)
+    return p
+
+
+def settings_tab(tint, s=1, w=204, h=60, edge=14):
+    """The settings' tab, always pressed in and never joined to a strip, as three slices: the
+    top and bottom (edge high) and a middle row repeated down behind the settings."""
+    whole = tab([[base.rgb(tint)] * (w * s) for _ in range(h * s)], '', tint, True, False, s)
+    def rows(a, b):
+        p = base.Pic(w * s, b - a)
+        p.px = [list(r) for r in whole.px[a:b]]
+        return p
+    return rows(0, edge * s), rows(30 * s, 34 * s), rows((h - edge) * s, h * s)
 
 
 def band(name, tint, w=32):
@@ -490,6 +522,7 @@ BUTTONS = (  # image, name ("|" breaks the line), photo, crop box (5:3), tint, g
     ('clock', 'Snapshot|schedule', 'clock.jpg', (0, 20, 1133, 700), '#8848c0', .75),
 )
 BUTTON_W, BUTTON_H, PHOTO_W = 204, 76, 120
+SETTINGS_TINT = '#d4d0c8'    # the settings' tab: the warm grey of the table headers
 
 
 if __name__ == '__main__':
@@ -502,8 +535,14 @@ if __name__ == '__main__':
     for name, text, source, box, tint, gamma in BUTTONS:
         for s, suffix in ((1, ''), (2, '-2x')):        # and twice the size, for sharp screens
             picture = tinted(source, box, tint, BUTTON_W * s, BUTTON_H * s, PHOTO_W * s, gamma)
-            button(name + suffix, picture, text, tint, False, s)
-            button(name + '-on' + suffix, picture, text, tint, True, s)
+            tab(picture, text, tint, False, False, s).save(name + suffix)
+            tab(picture, text, tint, True, True, s).save(name + '-on' + suffix)
+            cap(tint, s).save(name + '-cap' + suffix)
         band(name + '-band', tint)
         corner(name + '-below', tint, 'top')            # behind the tab just below it
         corner(name + '-above', tint, 'bottom')         # behind the tab just above it
+    base.Pic(BUTTON_W, RADIUS).save('cap')               # above the first tab when it isn't open
+    base.Pic(BUTTON_W * 2, RADIUS * 2).save('cap-2x')
+    for s, suffix in ((1, ''), (2, '-2x')):
+        for piece, part in zip(settings_tab(SETTINGS_TINT, s), ('top', 'side', 'bottom')):
+            piece.save('settings-' + part + suffix)

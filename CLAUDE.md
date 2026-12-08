@@ -71,7 +71,7 @@ Check visual changes in the browser too, since the pictures are what matter.
     `BOX` is a single boxed cell (health status, `zpool status` output).
   - **CSS:** essentially none; the user wants it minimal. The exceptions, all in `lib/header.php`:
     the font rule (`<font face>` doesn't reach into table cells), the sort cursor, the nav
-    buttons and pinned Hide link, the section bars' margins (`table.bar`, so the space around a
+    tabs and the pinned » link, the section bars' margins (`table.bar`, so the space around a
     bar is the same whatever is next to it) and the width of notes (`p.note`, 720px).
   - **Text:** body text is 13px. Explanatory notes go through `note()` at full size, not
     `<small>`, and headings inside a section through `subHead()`.
@@ -103,16 +103,20 @@ Keep these unless the user changes them:
 - **Sidebar and nav:** display settings are radio buttons in the sidebar with no "Show"
   heading. The header's full host name comes from `RRD_DIR/hostname`, written hourly by
   `collect.php`, so pages never wait on DNS. The banner is at the top, warm (burgundy through orange to gold, as in the CompuServe splash screens), with a strip of paper below it; navigation is address-book index tabs
-  stacked at the top of the sidebar, full size (as wide as it, 76 px tall), above the settings
-  ("Hide", pinned to the bottom of the window, folds the whole sidebar away in place, no reload),
-  each in its own colour: a photo in shades of that colour on the left fading into the plain
-  colour, the whole tab a soft CompuServe 3.0 cushion (edges lit top left, shaded bottom right,
-  every corner rounded inside a dark hairline), and the name in bold italic sans-serif at the
-  bottom right. The open tab (the current page; dataset and pool pages count as Pools &
-  Datasets) is pressed in with a yellow name; its right side is square and runs on into a
-  strip of its colour that fades out rightwards down the page's edge, and the tabs above and
-  below curve into the strip at their rounded corners (`img/NAME-above/below.png` behind them). The sidebar has no colour of its own: the paper shows through, with
-  burgundy headings and black labels. The health page's is **Performance & Health** (also
+  stacked at the top of the sidebar, full size (as wide as it, 76 px tall), each in its own
+  colour: a photo in shades of that colour on the left fading into the plain colour, the whole
+  tab a soft CompuServe 3.0 cushion (edges lit top left, shaded bottom right, every corner
+  rounded inside a dark hairline), and the name in bold italic sans-serif at the bottom right.
+  The open tab (the current page; dataset and pool pages count as Pools & Datasets) is pressed
+  in with a yellow name; its right side is open, flattening to the plain colour, and its top
+  and bottom edges curve outward into a strip of its colour that fades out rightwards down the
+  page's edge. The curves go round the corners of the tabs above and below (a square of its
+  colour behind them, `img/NAME-above/below.png`); above the first tab is a cap
+  (`img/NAME-cap.png` when it's open), below the last the settings. The settings and « Hide
+  (which folds the whole sidebar away in place, no reload; » brings it back, pinned to the
+  bottom of the window) sit in their own grey tab, always pressed in and never joined to a
+  strip, drawn in slices (`img/settings-*.png`). The sidebar has no colour of its own: the
+  paper shows through. Headings there are burgundy, labels black. The health page's is **Performance & Health** (also
   its heading).
 - **Background:** grey mottled paper. Pictures the app draws have transparent backgrounds so it
   shows through, except the RRD graphs, which keep their plain grey (`BACK#C0C0C0`).
