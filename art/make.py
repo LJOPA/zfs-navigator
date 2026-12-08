@@ -288,10 +288,12 @@ def button(name, picture, text, tint, current, s=1):
     """A navigation tab in its own colour, like an address book's index tabs, with the
     CompuServe 3.0 cushion: the picture fills it, rounded at every corner inside a dark
     hairline, its edges swelling up softly (lit from the top left, shaded at the bottom right),
-    the name lettered on it. The open tab (the current page) is pressed in: the cushion turns
-    into a dimple and the name moves a pixel and goes yellow. Outside the corners it is
-    transparent. s is the scale: a picture s times the size gives the same tab with s times
-    the pixels."""
+    the name lettered on it. Outside the corners it is transparent. The open tab (the current
+    page) is pressed in: the cushion turns into a dimple and the name moves a pixel and goes
+    yellow; its right side is square and open, running on into the strip of its colour down
+    the page, and the tabs above and below it curve into that strip at their own rounded
+    corners (corner() fills what shows behind them). s is the scale: a picture s times the
+    size gives the same tab with s times the pixels."""
     h, w = len(picture), len(picture[0])
     hex_of = lambda c: '#%02x%02x%02x' % tuple(int(round(v)) for v in c)
     line = tuple(c // 5 for c in base.rgb(tint))
@@ -299,6 +301,12 @@ def button(name, picture, text, tint, current, s=1):
 
     def inside(x, y):
         """How far (x, y) is inside the rounded outline, in pixels; negative outside."""
+        if current and x > radius:
+            # The open tab: no right edge, and its top and bottom edges sweep out round the
+            # corners of the tabs above and below (centred just outside it) into the strip.
+            over = max(0, x - (w - 1 - radius))
+            return min((over ** 2 + (y + radius) ** 2) ** .5,
+                       (over ** 2 + (h - 1 + radius - y) ** 2) ** .5) - radius
         cx = min(max(x, radius), w - 1 - radius)
         cy = min(max(y, radius), h - 1 - radius)
         if (cx, cy) == (x, y):
@@ -335,6 +343,17 @@ def button(name, picture, text, tint, current, s=1):
                 f = min(1, d - .5)
                 c = tuple(l + (v - l) * f for v, l in zip(c, line))
             p.dot(x, y, hex_of(c))
+    p.save(name)
+
+
+def corner(name, tint, where, w=204, h=76, radius=10):
+    """What shows behind a tab next to the open one: a square of the open tab's colour at its
+    top or bottom right, which its rounded corner cuts into a curve joining the open tab to
+    its strip."""
+    p = base.Pic(w, h)
+    for y in range(h - radius, h) if where == 'bottom' else range(radius):
+        for x in range(w - radius, w):
+            p.px[y][x] = base.rgb(tint) + (255,)
     p.save(name)
 
 
@@ -486,3 +505,5 @@ if __name__ == '__main__':
             button(name + suffix, picture, text, tint, False, s)
             button(name + '-on' + suffix, picture, text, tint, True, s)
         band(name + '-band', tint)
+        corner(name + '-below', tint, 'top')            # behind the tab just below it
+        corner(name + '-above', tint, 'bottom')         # behind the tab just above it

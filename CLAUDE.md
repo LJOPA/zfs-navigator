@@ -109,8 +109,9 @@ Keep these unless the user changes them:
   colour, the whole tab a soft CompuServe 3.0 cushion (edges lit top left, shaded bottom right,
   every corner rounded inside a dark hairline), and the name in bold italic sans-serif at the
   bottom right. The open tab (the current page; dataset and pool pages count as Pools &
-  Datasets) is pressed in with a yellow name, and a strip of its colour fades out rightwards
-  down the page's edge. The sidebar has no colour of its own: the paper shows through, with
+  Datasets) is pressed in with a yellow name; its right side is square and runs on into a
+  strip of its colour that fades out rightwards down the page's edge, and the tabs above and
+  below curve into the strip at their rounded corners (`img/NAME-above/below.png` behind them). The sidebar has no colour of its own: the paper shows through, with
   burgundy headings and black labels. The health page's is **Performance & Health** (also
   its heading).
 - **Background:** grey mottled paper. Pictures the app draws have transparent backgrounds so it

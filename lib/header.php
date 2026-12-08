@@ -56,14 +56,20 @@ foreach ($poolNames as $pn)                    // with several pools, each butto
                           pageUrl('health.php', ['pool' => $pn]), count($poolNames) > 1 ? h($pn) : ''];
 $nav['schedule'] = ['clock', 'Snapshot schedule', pageUrl('schedule.php'), ''];
 $here = match ($view) { 'health' => "health:$healthPool", 'ds', 'pool' => 'home', default => $view };
-$band = '';                                     // no tab open (a missing page): no strip
+$band = isset($nav[$here]) ? $nav[$here][0] : '';  // no tab open (a missing page): no strip
+// The tabs just above and below the open one (with no caption between) show a corner of its
+// colour behind their rounded corner, so it curves into the strip.
+$keys = array_keys($nav);
+$at = array_search($here, $keys, true);
+$behind = [];
+if ($at !== false && $at > 0 && $nav[$keys[$at - 1]][3] === '') $behind[$keys[$at - 1]] = "$band-above";
+if ($at !== false && $at < count($keys) - 1 && $nav[$here][3] === '') $behind[$keys[$at + 1]] = "$band-below";
 foreach ($nav as $v => [$pic, $label, $href, $caption]):
     $open = $here === $v;
-    if ($open) $band = $pic;
     $file = 'img/' . $pic . ($open ? '-on' : '');      // and a double-size copy for sharp screens
     $face = "<img src=\"$file.png\" srcset=\"$file-2x.png 2x\" width=\"204\" height=\"76\" border=\"0\" class=\"nav\" alt=\"$label\">";
     if (!$open || $view === 'ds' || $view === 'pool') $face = '<a href="' . h($href) . "\">$face</a>"; ?>
-  <tr><td><?= $face ?></td></tr>
+  <tr><td<?= isset($behind[$v]) ? " background=\"img/{$behind[$v]}.png\"" : '' ?>><?= $face ?></td></tr>
 <?php if ($caption !== ''): ?>  <tr><td align="center"><b><?= $caption ?></b></td></tr>
 <?php endif; ?>
 <?php endforeach; ?>
