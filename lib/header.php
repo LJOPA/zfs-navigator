@@ -36,7 +36,7 @@ $hidden = fn(bool $hide) => $hide ? ' style="display: none"' : ''; ?>
 </td></tr></table><table id="fold-show" width="24" border="0" cellspacing="0" cellpadding="6" bgcolor="#666699"<?= $hidden(!$closed) ?>><tr><td align="center">
 <a href="<?= h(url(array_merge($_GET, ['sidebar' => 'open']))) ?>" onclick="return fold(false)" title="Show the sidebar"><font color="#ffffff"><b>&raquo;</b></font></a>
 </td></tr></table></div>
-<table width="100%" border="0" cellspacing="0" cellpadding="8" bgcolor="#000050" background="img/banner.png"><tr>
+<table width="100%" border="0" cellspacing="0" cellpadding="8" bgcolor="#600020" background="img/banner.png"><tr>
 <td height="72" nowrap><font color="#ffffff" size="6" face="Arial Black, Arial, Helvetica"><b><i>ZFS Navigator</i></b></font><br>
 <font color="#ffff00"><b>on <?= h($host) ?></b></font></td>
 </tr></table>

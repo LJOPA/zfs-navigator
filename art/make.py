@@ -363,9 +363,11 @@ def paper():
 
 # ---------------------------------------------------------------- the header picture
 BANNER_H = 88
-# Navy under the title, then purple and teal; the teal holds to the right edge, however wide.
-STOPS = ((0, '#000050'), (260, '#000050'), (430, '#202080'), (660, '#6030a0'), (960, '#008080'),
-         (1600, '#005868'), (5120, '#005868'))
+# Warm, as in the CompuServe splash screens and the Lotus Notes tabs: burgundy under the title,
+# then brick, orange and gold, settling into olive, which holds to the right edge, however wide.
+STOPS = ((0, '#600020'), (260, '#600020'), (430, '#902018'), (660, '#c86018'), (960, '#e0a830'),
+         (1600, '#506828'), (5120, '#506828'))
+DIGITS = ('#fff8d0', '#ffe070')     # the binary digits' colours by the drawer, then further out
 
 
 DRAWER = ('cabinet.jpg', (0, 180, 960, 440), 270, 325, .55)     # photo, crop, left, width, gamma
@@ -408,7 +410,7 @@ def bits(p):
                 continue
             used.append(y)
             left = int(x + chance.uniform(0, 5))
-            bright = base.rgb('#e8ffff' if t < .2 else '#60f0f0')
+            bright = base.rgb(DIGITS[0] if t < .2 else DIGITS[1])
             under = p.px[y + 3][left][:3]
             colour = '#%02x%02x%02x' % tuple(round(b + (u - b) * min(.85, t * 1.1)) for b, u in zip(bright, under))
             digit(p, left, y, chance.choice('01'), colour, height)
@@ -421,10 +423,10 @@ def blend(t, a, b):
 
 
 def banner():
-    """A 5120x88 header: navy for the title, then a smooth gradient with an open filing drawer
+    """A 5120x88 header: burgundy for the title, then a smooth gradient with an open filing drawer
     worked into it and binary digits streaming out of the files."""
     w, h = 5120, BANNER_H
-    p = base.Pic(w, h, '#000050')
+    p = base.Pic(w, h, STOPS[0][1])
     for (x0, c0), (x1, c1) in zip(STOPS, STOPS[1:]):
         for x in range(x0, x1):
             for y in range(h):
