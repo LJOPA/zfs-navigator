@@ -36,7 +36,8 @@ It only ever runs `zpool list/status/get/iostat` and `zfs list/get`; it never ch
   - **Coming up:** the next snapshots due.
 
 Picture tabs in the sidebar, like an address book's index tabs, move between the pages.
-The sidebar holds display settings, kept in cookies:
+Below them a grey tab holds the display settings, kept in cookies, and « Hide, which folds the
+sidebar away (» brings it back):
 
 - **Units:** binary (KiB) or decimal (kB).
 - **Cylinder scale:** linear or logarithmic.
@@ -68,7 +69,7 @@ The package installs:
 | Path | What |
 |---|---|
 | `/usr/local/www/zfs-navigator/` | the pages (`index.php`, `dataset.php`, `pool.php`, `health.php`, `schedule.php`) and `lib/` (shared includes; requested directly they answer 404) |
-| `/usr/local/www/zfs-navigator/img/` | the header, button and icon pictures, with their credits |
+| `/usr/local/www/zfs-navigator/img/` | the header, tab and icon pictures, with their credits |
 | `/usr/local/libexec/zfs-navigator/collect.php` | the collector |
 | `/usr/local/etc/cron.d/zfs-navigator` | runs the collector every minute as `www` (active at once) |
 | `/usr/local/etc/lighttpd/conf.d/zfs-navigator.conf` | serves the pages at `/zfs/` (not enabled until you do, below) |
@@ -139,6 +140,6 @@ will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of M
 or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.
 
 The pictures are made from other people's artwork: icons from KDE 1 (GNU GPL) and public-domain,
-CC0 and CC BY-SA photos. The Performance & Health button is made from a photo by André Karwath
-(CC BY-SA 2.5) and the Snapshot schedule button from one by GT1976 (CC BY-SA 4.0); each shares
+CC0 and CC BY-SA photos. The Performance & Health tab is made from a photo by André Karwath
+(CC BY-SA 2.5) and the Snapshot schedule tab from one by GT1976 (CC BY-SA 4.0); each shares
 its photo's licence. [art/vendor/README.md](art/vendor/README.md) lists each source.

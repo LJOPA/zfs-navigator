@@ -122,7 +122,7 @@ Keep these unless the user changes them:
 - **Background:** grey mottled paper. Pictures the app draws have transparent backgrounds so it
   shows through, except the RRD graphs, which keep their plain grey (`BACK#C0C0C0`).
 - **Artwork:** small icons are KDE 1's only (hand-drawn ones stood out); photos are public domain
-  or CC0, except the Performance & Health and Snapshot schedule buttons' (CC BY-SA, the user's
+  or CC0, except the Performance & Health and Snapshot schedule tabs' (CC BY-SA, the user's
   picks; credited in `img/CREDITS.md` and README only, as the user decided). Pages are divided by coloured section bars (`sectionBar()`, teal/maroon/purple) with large
   icons, and dataset names in tables get small ones (`dsIcon()`). Restyle one page at a time,
   taking colours, fonts, images and icons, not layout.
@@ -187,14 +187,17 @@ Includes in `lib/` (each starts by answering 404 unless `ZFSNAV` is defined), in
 9. `rrd.php`: I/O history (RRD helpers, `graphArgs`, `OP_SHADES`).
 
 Loaded separately: `data.php` (the zfs/zpool data every page uses: `$pools`, `$datasets`,
-`$GEO`, `$snaps`, `$HELD`), `header.php` (head, top bar, sidebar) and `footer.php` (footer line
-and the sort/filter script).
+`$GEO`, `$snaps`, `$HELD`), `header.php` (head, banner, sidebar tabs and settings) and `footer.php` (footer line
+and the sort/filter script, with `fold()` for the sidebar).
 
 ## Pictures (`img/`, `art/`)
 
-`img/` is committed and shipped. Nav buttons also have a `-2x` copy at double size, offered with
-`srcset` for sharp screens. `python3 -I art/make.py` redraws it from `art/vendor/` (macOS
-only: photos are read with `sips`, button names drawn by `art/label.swift`). Sources, licences and
+`img/` is committed and shipped. Each nav tab comes as `NAME.png` (under the page),
+`NAME-on.png` (open), and `NAME-above-OPEN.png` / `NAME-below-OPEN.png` (next to the open tab
+OPEN, its curve cut across the corner), each with a `-2x` copy at double size, offered with
+`srcset` for sharp screens; `lib/header.php` picks them. A new tab needs adding to `BUTTONS`
+and to `$nav`. `python3 -I art/make.py` redraws it from `art/vendor/` (macOS
+only: photos are read with `sips`, tab names drawn by `art/label.swift`). Sources, licences and
 what was altered are in `art/vendor/README.md`, which the package installs as `img/CREDITS.md`:
 keep it current.
 
