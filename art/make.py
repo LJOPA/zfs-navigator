@@ -5,6 +5,7 @@ artwork, and only on macOS: photos are read by way of sips and lettering is draw
 
     python3 -I art/make.py
 """
+import functools
 import math
 import os
 import random
@@ -277,6 +278,7 @@ def tinted(photo_name, box, tint, w, h, photo_w, gamma=1.0):
     return out
 
 
+@functools.lru_cache(maxsize=None)
 def lettering(text, colour, w, h, scale=1):
     """The name as w by h RGBA pixels (premultiplied), from label.swift."""
     data = subprocess.run(['swift', os.path.join(HERE, 'label.swift'), str(w), str(h), colour, text, str(scale)],
@@ -284,111 +286,189 @@ def lettering(text, colour, w, h, scale=1):
     return [[data[(y * w + x) * 4:(y * w + x) * 4 + 4] for x in range(w)] for y in range(h)]
 
 
-def tab(picture, text, tint, pressed, joined, s=1, flat_top=False, under=None):
+# ---------------------------------------------------------------- the sidebar's index tabs
+# The tabs are drawn as windows onto one scene, measured in CSS pixels: the column of tabs
+# stacked with no gaps, x running 0 to BUTTON_W, and the page's edge down its right-hand side.
+# Every edge comes from a true distance to an outline (segments and arcs), so a corner is
+# round at any scale, its edge is antialiased by how far a pixel's centre is from it, and two
+# pictures that meet (the open tab and its neighbours) agree where they meet.
+RADIUS = 10       # the outer corners' radius and the curves into the strip, CSS pixels
+SWELL = 5         # how far in the cushion's edges rise; kept well under RADIUS
+LIGHT = .9        # how strongly the cushion's edges are lit and shaded
+EDGE = (32, 16, 16)              # the page's edge, and the open tab's outline: dark, faintly warm
+SHADOW, SHADOW_W = .4, 9         # the shadow the page casts on the tabs under it: depth, width
+
+
+def smooth(t):
+    t = min(1.0, max(0.0, t))
+    return t * t * (3 - 2 * t)
+
+
+def seg_dist(px, py, ax, ay, bx, by):
+    dx, dy = bx - ax, by - ay
+    t = min(1.0, max(0.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(px - ax - t * dx, py - ay - t * dy)
+
+
+def arc_dist(px, py, cx, cy, r, a0, a1):
+    """Distance to the arc of centre (cx, cy), radius r, from angle a0 to a1 (radians, y down)."""
+    a = (math.atan2(py - cy, px - cx) - a0) % (2 * math.pi)
+    if a <= a1 - a0:
+        return abs(math.hypot(px - cx, py - cy) - r)
+    return min(math.hypot(px - cx - r * math.cos(b), py - cy - r * math.sin(b)) for b in (a0, a1))
+
+
+def tab_d(x, y, top, h):
+    """How far (x, y) is inside a tab running from top for h, with rounded left corners and no
+    right end (it runs on under the page); negative outside."""
+    r = RADIUS
+    if x < r and (y < top + r or y > top + h - r):
+        return r - math.hypot(x - r, y - (top + r if y < top + r else top + h - r))
+    return min(x, y - top, top + h - y)
+
+
+class Page:
+    """The page: everything from the sidebar's last column rightwards, and with a tab open,
+    that tab too, joined to the page's edge above and below it by curves of RADIUS (above only
+    if there is a tab above it). d() is how far a point is inside its outline."""
+
+    def __init__(self, top=None, has_above=True):
+        self.top = top
+        if top is None:
+            return
+        r, e, b = RADIUS, BUTTON_W - 1, top + BUTTON_H
+        q = math.pi / 2
+        self.arcs = [(r, top + r, r, 2 * q, 3 * q), (r, b - r, r, q, 2 * q),    # outer corners
+                     (e - r, b + r, r, -q, 0)]                                  # the curve below
+        self.segs = [(0, top + r, 0, b - r), (r, b, e - r, b), (e, b + r, e, b + 1000)]
+        if has_above:
+            self.arcs.append((e - r, top - r, r, 0, q))
+            self.segs += [(r, top, e - r, top), (e, top - r, e, top - 1000)]
+        else:                       # the first tab: its top runs straight on into the strip's
+            self.segs.append((r, top, e + 1000, top))
+        self.has_above = has_above
+
+    def inside(self, x, y):
+        e, r, top, b = BUTTON_W - 1, RADIUS, self.top, self.top + BUTTON_H
+        if x >= e and (self.has_above or y >= top) or tab_d(x, y, top, BUTTON_H) >= 0:
+            return True
+        if e - r <= x < e:          # in a curve's corner, outside its circle
+            if self.has_above and top - r <= y < top:
+                return math.hypot(x - (e - r), y - (top - r)) >= r
+            if b < y <= b + r:
+                return math.hypot(x - (e - r), y - (b + r)) >= r
+        return False
+
+    def d(self, x, y):
+        if self.top is None:
+            return x - (BUTTON_W - 1)
+        far = min(min(arc_dist(x, y, *a) for a in self.arcs), min(seg_dist(x, y, *s) for s in self.segs))
+        return far if self.inside(x, y) else -far
+
+    def light(self, x, y):
+        """The open tab's dimple: its edges shaded where they face the light, lit where they
+        don't, flattening out towards the strip so that it meets it plain."""
+        return -cushion(self.d, x, y) * smooth((BUTTON_W - 1 - x) / (2 * RADIUS))
+
+
+def cushion(d, x, y):
+    """How lit (x, y) is, -1 to 1, on a cushion whose outline d measures: its edges rise over
+    SWELL, lit from the top left. From the distance's own gradient, so it turns smoothly
+    round the corners."""
+    depth = d(x, y) - 1                          # inside the hairline
+    if depth >= SWELL:
+        return 0.0
+    e = .2
+    gx, gy = d(x + e, y) - d(x - e, y), d(x, y + e) - d(x, y - e)
+    n = math.hypot(gx, gy) or 1
+    t = max(0.0, depth) / SWELL
+    return LIGHT * (1 - t) ** 2 * (gx + gy) / n / math.sqrt(2)
+
+
+def lit(c, light):
+    return tuple(min(255.0, max(0.0, v + (255 - v) * light if light > 0 else v * (1 + light))) for v in c)
+
+
+def over(top, a, under):
+    return tuple(u + (t - u) * a for t, u in zip(top, under))
+
+
+def tab(picture, text, tint, s=1, open_=False, page=None, open_tint=None, top=0, pressed=False):
     """A navigation tab in its own colour, like an address book's index tabs, with the
     CompuServe 3.0 cushion: the picture fills it, rounded at the outer corners inside a dark
     hairline, its edges swelling up softly (lit from the top left, shaded at the bottom right),
-    the name lettered on it. Outside the corners it is transparent. Pressed in, the cushion
-    turns into a dimple and the name moves a pixel and goes yellow.
+    the name lettered on it. Outside the corners it is transparent.
 
-    Joined (the open tab, the current page), its right side is open, the dimple flattening to
-    the plain colour on the way into the strip of its colour down the page; its bottom edge
-    (and its top, unless flat_top: the first tab's top stays flat) sweeps outward into the
-    strip round a curve of radius RADIUS.
+    Open (the current page), it is part of the page: pressed in, its right side open and
+    flattening into the strip of its colour down the page, its top and bottom edges curving
+    out into the strip, the name a pixel lower and yellow. Every other tab is under the page:
+    its right end runs beneath the page's edge, a dark line with a shadow falling on the tab,
+    and where the open tab's curve passes its corner, that cuts across it.
 
-    Every other tab is under the page: its right end runs beneath the page's edge, which is
-    drawn over it as a dark line with a shadow falling on the tab. under = (where, colour):
-    where is 'above' or 'below' for the tab just above or below the open one, whose curve
-    then cuts across this tab's corner in the open tab's colour, or '' for any other.
-    s is the scale: a picture s times the size gives the same tab with s times the pixels.
-    Returns the picture."""
+    page is the Page in the tab's own coordinates (the tab runs from top for the picture's
+    height); s is the scale: s times the pixels for the same tab. Returns the picture."""
     h, w = len(picture), len(picture[0])
-    hex_of = lambda c: '#%02x%02x%02x' % tuple(int(round(v)) for v in c)
+    tab_h = h / s
+    page = page or Page()
     line = tuple(c // 5 for c in base.rgb(tint))
-    radius, swell = RADIUS * s, 7 * s          # corner radius; how far in the edges rise
-    cx = w - 1 - radius                        # where the curves into the strip begin
-
-    def inside(x, y):
-        """How far (x, y) is inside the tab's own outline, in pixels; negative outside."""
-        if x < radius and (y < radius or y > h - 1 - radius):
-            cy = min(max(y, radius), h - 1 - radius)
-            return radius - ((x - radius) ** 2 + (y - cy) ** 2) ** .5
-        if not joined:
-            return min(x, y, h - 1 - y)        # no right edge: it runs on under the page
-        over = max(0, x - cx)
-        top = y if flat_top else (over ** 2 + (y + s + radius) ** 2) ** .5 - s - radius
-        return min(x, top, (over ** 2 + (h - 1 + s + radius - y) ** 2) ** .5 - s - radius)
-
-    def page(x, y):
-        """For a tab under the page: how far (x, y) is from the page's edge in tab pixels,
-        positive on the tab's side."""
-        d = (w - 1 - x) / s - .5
-        where = under[0]
-        if x > cx and ((where == 'above' and y > h - 1 - radius) or (where == 'below' and y < radius)):
-            cy = h - 1 - radius if where == 'above' else radius
-            curve = (radius + s - ((x - cx) ** 2 + (y - cy) ** 2) ** .5) / s
-            d = curve if curve < 0 else min(d, curve)   # past the curve the open tab runs on
-        return d
-
-    def height(x, y):
-        d = min(1, max(0, (inside(x, y) - .5) / swell))
-        return 1 - (1 - d) ** 2                # steep at the rim, flat in the middle
-
-    p = base.Pic(w, h, hex_of(line))
+    flat = base.rgb(open_tint or tint)
+    pressed = pressed or open_
     move = s if pressed else 0
     pad = 4 * s
     words = lettering(text, 'ffff00' if pressed else 'ffffff', w - 2 * pad, h - 2 * pad, s) if text else None
-    if under:
-        edge = (32, 16, 16)                    # the page's edge: dark, faintly warm
-        open_colour = base.rgb(under[1])
-    for y in range(h):
-        for x in range(w):
-            d = inside(x, y) / s                # in tab pixels, so the hairline stays one wide
-            if d < 0:                           # outside: fading out over a pixel, smoothly
-                p.px[y][x] = line + (int(255 * max(0, 1 + d)),)
-                continue
-            if d < .5:
-                c = line                       # the hairline
+    p = base.Pic(w, h)
+
+    def cover(d):
+        return min(1.0, max(0.0, d * s + .5))
+
+    for j in range(h):
+        y = top + (j + .5) / s
+        for i in range(w):
+            x = (i + .5) / s
+            face = picture[j][i]
+            wx, wy = i - pad - move, j - pad - move
+            if words and 0 <= wx < w - 2 * pad and 0 <= wy < h - 2 * pad:
+                r, g, b, a = words[wy][wx]
+                face = tuple(t + u * (255 - a) / 255 for t, u in zip((r, g, b), face))
+            dp = page.d(x, y)
+            if open_:
+                a = cover(dp)
+                if not a:
+                    continue
+                c = over(lit(face, page.light(x, y)), cover(dp - 1), EDGE)
             else:
-                light = (height(x + .5, y) - height(x - .5, y) + height(x, y + .5) - height(x, y - .5)) * 2.4 * s
-                if pressed:
-                    light = -light * .9
-                if joined:                     # flat by the time it reaches the strip
-                    light *= min(1, max(0, (cx - x) / (3 * radius)))
-                c = picture[y][x]
-                c = tuple(v + (255 - v) * light if light > 0 else v * (1 + light) for v in c)
-                c = tuple(min(255, max(0, v)) for v in c)
-                wx, wy = x - pad - move, y - pad - move
-                if words and 0 <= wx < w - 2 * pad and 0 <= wy < h - 2 * pad:
-                    r, g, b, a = words[wy][wx]
-                    c = tuple(min(255, top + under_ * (255 - a) / 255) for top, under_ in zip((r, g, b), c))
-                if d < 1.5:                    # soften the rounded edge into the hairline
-                    f = min(1, d - .5)
-                    c = tuple(l + (v - l) * f for v, l in zip(c, line))
-            if under:
-                e = page(x, y)
-                if e < 1:                      # the page's edge, then the page itself
-                    page_c = edge              # the line; past it, round a curve, the open tab
-                    if e < -.5 and under[0]:
-                        page_c = tuple(l + (o - l) * min(1, -e - .5) for l, o in zip(edge, open_colour))
-                    c = tuple(o + (v * (1 - .55) - o) * max(0, e) for v, o in zip(c, page_c)) if e > 0 else page_c
-                else:                          # the shadow it casts on the tab
-                    c = tuple(v * (1 - .55 * max(0, 1 - (e - 1) / 7) ** 2) for v in c)
-            p.dot(x, y, hex_of(c))
+                d = tab_d(x, y, top, tab_h)
+                a = cover(d)
+                light = cushion(lambda u, v: tab_d(u, v, top, tab_h), x, y)
+                c = over(lit(face, -light * .9 if pressed else light), cover(d - 1), line)
+                if dp < 0:                       # the shadow the page casts
+                    c = tuple(v * (1 - SHADOW * (1 - smooth(-dp / SHADOW_W))) for v in c)
+                ap = cover(dp)                   # the page's edge, and past it the open tab
+                if ap:
+                    under = over(lit(flat, page.light(x, y)), cover(dp - 1), EDGE)
+                    c, a = over(under, ap, c), a + (1 - a) * ap
+                if not a:
+                    continue
+            p.px[j][i] = tuple(int(round(v)) for v in c) + (int(round(255 * a)),)
     return p
 
 
-RADIUS = 10       # the curves' and outer corners' radius, in CSS pixels
+SETTINGS_H, SETTINGS_EDGE = 60, 14
 
 
-def settings_tab(tint, s=1, under=('', '#000000'), w=204, h=60, edge=14):
+def settings_tab(tint, s=1, page=None, open_tint=None):
     """The settings' tab, always pressed in, under the page like the other tabs, as three
-    slices: the top and bottom (edge high) and a middle row repeated down behind the settings."""
-    whole = tab([[base.rgb(tint)] * (w * s) for _ in range(h * s)], '', tint, True, False, s, under=under)
+    slices: the top and bottom (SETTINGS_EDGE high) and a middle row repeated down behind the
+    settings."""
+    w, h = BUTTON_W, SETTINGS_H
+    whole = tab([[base.rgb(tint)] * (w * s) for _ in range(h * s)], '', tint, s, page=page,
+                open_tint=open_tint, pressed=True)
+
     def rows(a, b):
         p = base.Pic(w * s, b - a)
         p.px = [list(r) for r in whole.px[a:b]]
         return p
+    edge = SETTINGS_EDGE
     return rows(0, edge * s), rows(30 * s, 34 * s), rows((h - edge) * s, h * s)
 
 
@@ -529,6 +609,29 @@ BUTTON_W, BUTTON_H, PHOTO_W = 204, 76, 120
 SETTINGS_TINT = '#d4d0c8'    # the settings' tab: the warm grey of the table headers
 
 
+def tabs():
+    """Every tab picture: each tab open (-on), under the page (plain), and just above or
+    below each open tab (-above-OPEN, -below-OPEN), at 1x and 2x; the settings' tab's slices
+    and the strips."""
+    tints = [(name, tint) for name, _, _, _, tint, _ in BUTTONS]
+    for i, (name, text, source, box, tint, gamma) in enumerate(BUTTONS):
+        for s, suffix in ((1, ''), (2, '-2x')):        # and twice the size, for sharp screens
+            picture = tinted(source, box, tint, BUTTON_W * s, BUTTON_H * s, PHOTO_W * s, gamma)
+            tab(picture, text, tint, s, open_=True, page=Page(0, i > 0)).save(name + '-on' + suffix)
+            tab(picture, text, tint, s).save(name + suffix)
+            for other, colour in tints:             # next to the open tab, whichever it is
+                tab(picture, text, tint, s, page=Page(BUTTON_H), open_tint=colour).save(
+                    '%s-above-%s%s' % (name, other, suffix))
+                tab(picture, text, tint, s, page=Page(-BUTTON_H), open_tint=colour, top=0).save(
+                    '%s-below-%s%s' % (name, other, suffix))
+        band(name + '-band', tint)
+    for s, suffix in ((1, ''), (2, '-2x')):
+        for piece, part in zip(settings_tab(SETTINGS_TINT, s), ('top', 'side', 'bottom')):
+            piece.save('settings-' + part + suffix)
+        for other, colour in tints:                 # just below the open tab
+            settings_tab(SETTINGS_TINT, s, Page(-BUTTON_H), colour)[0].save('settings-top-below-%s%s' % (other, suffix))
+
+
 if __name__ == '__main__':
     os.makedirs(base.IMG, exist_ok=True)
     for name, (source, canvas) in KDE.items():
@@ -536,19 +639,4 @@ if __name__ == '__main__':
     composites()
     paper()
     banner()
-    tints = [(name, tint) for name, _, _, _, tint, _ in BUTTONS]
-    for i, (name, text, source, box, tint, gamma) in enumerate(BUTTONS):
-        for s, suffix in ((1, ''), (2, '-2x')):        # and twice the size, for sharp screens
-            picture = tinted(source, box, tint, BUTTON_W * s, BUTTON_H * s, PHOTO_W * s, gamma)
-            tab(picture, text, tint, True, True, s, flat_top=i == 0).save(name + '-on' + suffix)
-            tab(picture, text, tint, False, False, s, under=('', tint)).save(name + suffix)
-            for other, colour in tints:             # next to the open tab, whichever it is
-                for where in ('above', 'below'):
-                    tab(picture, text, tint, False, False, s, under=(where, colour)).save(
-                        '%s-%s-%s%s' % (name, where, other, suffix))
-        band(name + '-band', tint)
-    for s, suffix in ((1, ''), (2, '-2x')):
-        for piece, part in zip(settings_tab(SETTINGS_TINT, s), ('top', 'side', 'bottom')):
-            piece.save('settings-' + part + suffix)
-        for other, colour in tints:                 # just below the open tab
-            settings_tab(SETTINGS_TINT, s, ('below', colour))[0].save('settings-top-below-%s%s' % (other, suffix))
+    tabs()
