@@ -292,8 +292,8 @@ def lettering(text, colour, w, h, scale=1):
 # Every edge comes from a true distance to an outline (segments and arcs), so a corner is
 # round at any scale, its edge is antialiased by how far a pixel's centre is from it, and two
 # pictures that meet (the open tab and its neighbours) agree where they meet.
-RADIUS = 10       # the outer corners' radius and the curves into the strip, CSS pixels
-SWELL = 5         # how far in the cushion's edges rise; kept well under RADIUS
+RADIUS = 7        # the outer corners' radius and the curves into the strip, CSS pixels
+SWELL = 4         # how far in the cushion's edges rise; kept well under RADIUS
 LIGHT = .9        # how strongly the cushion's edges are lit and shaded
 EDGE = (32, 16, 16)              # the page's edge, and the open tab's outline: dark, faintly warm
 SHADOW, SHADOW_W = .4, 9         # the shadow the page casts on the tabs under it: depth, width
