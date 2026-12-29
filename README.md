@@ -31,7 +31,7 @@ It only ever runs `zpool list/status/get/iostat` and `zfs list/get`; it never ch
   - **Graphs:** RRDtool graphs of pool and per-disk I/O and the ARC over an hour to a year, shaded
     where a pool operation was running.
   - **ARC:** ZFS's read cache in memory, shared by every pool: its size against its target,
-    maximum and the system's RAM, what it holds, its MFU/MRU split, what compression saves, and its hit rate, requests and misses.
+    maximum and the system's RAM, what it holds, its breakdown (the same parts as htop), what compression saves, and its hit rate, requests and misses.
     With a cache device, the same for the L2ARC, plus its bandwidth and errors.
 - **Snapshot schedule** (`schedule.php`)
   - **Schedule:** the zfstools schedule read from cron.

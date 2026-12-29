@@ -113,9 +113,10 @@ window.onresize = function () {
            ZFS moves the target below the maximum when other programs need the memory.
            The Size bar stands for all of the system\'s RAM, in the same colours as the size graph; grey is the room the ARC may still
            grow into. Other is the ARC\'s own bookkeeping, such as headers and its records of files.
-           The MFU / MRU bar stands for the ARC alone. MFU (most frequently used) is blocks asked for more than once, MRU (most
-           recently used) those asked for once lately; together they are nearly all of the data and metadata. Hdr is the headers,
-           the index of what is cached. Rest is the other bookkeeping and blocks being read or written just now.'],
+           The Breakdown bar stands for the ARC alone, in the parts htop shows. Most frequently used (its MFU) is blocks asked for
+           more than once, most recently used (MRU) those asked for once lately. Anonymous (Anon) is blocks not yet tied to a place
+           on disk, mostly new data waiting to be written. Those three are the data and metadata. Headers (Hdr) are the index of what
+           is cached, and Other (Oth) is ZFS\'s records of files and the buffers in use; together they are the Size bar\'s Other.'],
         'L2ARC' => [L2_GRAPHS, 'The L2ARC is the ARC\'s second level, on the cache devices of every pool together. Only reads the ARC
            missed are looked up in it, prefetches included, so its hit rate is naturally much lower than the ARC\'s. ZFS fills
            it slowly with blocks about to leave the ARC. Finding them again takes some of the ARC\'s memory, shown as headers.'],
