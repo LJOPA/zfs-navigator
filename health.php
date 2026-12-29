@@ -105,6 +105,12 @@ window.onresize = function () {
            not counting the time it queued in ZFS first (scrub and resilver reads queue on purpose).
            Gaps in it are times with no reads or writes to measure.
            Shaded bands, here and below, mark when a scrub, resilver or other pool operation was running.'],
+        'ARC' => [ARC_GRAPHS, 'The ARC is ZFS\'s read cache in memory. There is one for the whole system, shared by every pool.
+           Its hits and misses are running totals since boot, read every minute, so every second is counted.
+           Hit rate and requests count only what something asked for: a hit was answered from memory, a miss
+           from disk, and one in flight was already on its way from disk. A gap in the hit rate is a time with no requests.
+           Prefetch misses are blocks ZFS read ahead because it expected them to be wanted, so they aren\'t a bad sign.
+           ZFS moves the target below the maximum when other programs need the memory.'],
         'Disks' => [DISK_GRAPHS, 'From each disk\'s running totals since boot (<tt>iostat -I</tt>), read every minute, so
            every second is counted. Bandwidth and operations are reads plus writes; average latency is service
            time per request over both, as the totals don\'t split it.
@@ -113,9 +119,11 @@ window.onresize = function () {
     $shown = 0;
     foreach ($notes as $heading => [$list, $note]):
         $ok = array_filter(array_keys($list), fn($g) => graphArgs($pool, $g, RANGES[$range], $leaves) !== null);
-        if (!$ok) continue;
-        $shown++; ?>
+        $summary = $heading === 'ARC' ? arcSummary() : '';
+        if (!$ok && $summary === '') continue;
+        if ($ok) $shown++; ?>
 <?= subHead($heading) ?>
+<?= $summary ?>
 <?php foreach ($ok as $g):
         $src = h(pageUrl('./', ['png' => 'rrd', 'pool' => $pool, 'g' => $g, 'r' => $range, 't' => intdiv(time(), 60)])); ?>
 <script type="text/javascript">chart('<?= $src ?>', '<?= h(GRAPHS[$g]) ?>');</script>

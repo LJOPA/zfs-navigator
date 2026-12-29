@@ -78,7 +78,7 @@ Check visual changes in the browser too, since the pictures are what matter.
 ## Conventions
 
 - **Read-only:** only `zpool list/status/get/iostat` and `zfs list/get`, run through
-  `run()`/`rows()`, which escape every argument. Never anything that changes a pool.
+  `run()`/`rows()`, which escape every argument (plus reads of `geom`, `iostat` and `sysctl`). Never anything that changes a pool.
 - **90s HTML:**
   - **Markup:** layout with tables and attributes (`bgcolor`, `border`, `<font>`, `<tt>`,
     `<small>`). Bars are tables, with an outer one-cell table for the outline (`barFrame()`)
@@ -167,7 +167,7 @@ Keep these unless the user changes them:
   bands are dithered (Bayer / clustered dot, no stripes). Labels sit in one tidy column, joined
   by square leaders and brackets.
 - **Coverage charts:** one per dataset, solid tints, shaded by the schedule that took the snapshot.
-- **RRD graphs:** big (up to a 720×200 plot), two across, in Pool and Disks groups. A script on
+- **RRD graphs:** big (up to a 720×200 plot), two across, in Pool, ARC and Disks groups. A script on
   the health page picks the plot width that fits (`?png=rrd&w=`), down to 480 px before it goes
   to one a row; rrdtool draws at that width, as scaling the picture would blur its text. Writes are
   positive lines, not mirrored below zero. Bands mark when pool operations ran.
@@ -224,6 +224,7 @@ Includes in `lib/` (each starts by answering 404 unless `ZFSNAV` is defined), in
    - `BAYS` map
 8. `devices.php`: devices diagram (`poolModel` → `devicesLayout` → `devicesImage`, `devicesDiagram`).
 9. `rrd.php`: I/O history (RRD helpers, `graphArgs`, `OP_SHADES`).
+10. `arc.php`: the ARC now (`arcStats` from sysctl, `arcSummary` table on the health page).
 
 Loaded separately: `data.php` (the zfs/zpool data every page uses: `$pools`, `$datasets`,
 `$GEO`, `$snaps`, `$HELD`), `header.php` (head, banner, sidebar tabs and settings) and `footer.php` (footer line
@@ -249,6 +250,8 @@ keep it current.
 - **Pool RRDs:** GAUGE averages of a 50 s `zpool iostat` sample, plus operation flags. An idle
   sample has no latency (unknown), so `rms`/`wms` (latency × ops, 0 when idle) are kept too and
   the graph divides them by ops (`latencyDefs()`); `rlat`/`wlat` serve older history.
-- **Adding a data source:** append it to the end of `POOL_DS`/`DISK_DS`. `ensureDs()` adds
+- **ARC RRD** (`arc.rrd`, one for the system): GAUGE sizes and DERIVE hit/iohit/miss counters from
+  `sysctl kstat.zfs.misc.arcstats`. No L2ARC counters yet.
+- **Adding a data source:** append it to the end of `POOL_DS`/`DISK_DS`/`ARC_DS`. `ensureDs()` adds
   missing ones to existing files with `rrdtool tune`, which keeps history. Changing a DS's type
   needs a new file.

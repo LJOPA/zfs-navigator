@@ -12,3 +12,4 @@ require __DIR__ . '/schedule.php';    // snapshot schedule and coverage charts
 require __DIR__ . '/health.php';      // pool status, operations, disk info, bays
 require __DIR__ . '/devices.php';     // the devices diagram
 require __DIR__ . '/rrd.php';         // I/O history graphs
+require __DIR__ . '/arc.php';         // the ARC (read cache) now

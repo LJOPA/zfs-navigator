@@ -5,10 +5,12 @@ if (!defined('ZFSNAV')) { http_response_code(404); exit; }   // an include, not 
 // --- I/O history (RRDtool) ---
 // collect.php runs each minute and fills RRD_DIR: disk-<serial>.rrd from each disk's running
 // totals (iostat -I, stored as DERIVE, so RRDtool hands back per-second rates covering every
-// minute), pool-<pool>.rrd from a 50-second `zpool iostat` sample (no running totals there).
+// minute), pool-<pool>.rrd from a 50-second `zpool iostat` sample (no running totals there),
+// arc.rrd from the ARC's counters (sizes, and running totals of hits and misses).
 // The page draws them with `rrdtool graph` (?png=rrd&pool=P&g=GRAPH&r=RANGE) and takes each
 // disk's newest minute for its busy meter.
 
+const ARC_RRD = RRD_DIR . '/arc.rrd';
 function poolRrd(string $pool): string { return RRD_DIR . '/pool-' . preg_replace('/[^A-Za-z0-9_.-]/', '_', $pool) . '.rrd'; }
 function diskRrd(array $leaf): string {
     $id = $leaf['info']['serial'] ?? '' ?: $leaf['disk'];
@@ -85,10 +87,11 @@ function latencyDefs(string $file, string $v): array {
             "CDEF:$v={$v}ms,UN,{$v}lat,{$v}ms,0,GT,{$v}ms,{$v}ops,/,{$v}lat,IF,IF"];
 }
 
-// Graphs in their two groups on the page: the pool's own, then one line per disk.
+// Graphs in their three groups on the page: the pool's own, the ARC's, then one line per disk.
 const POOL_GRAPHS = ['space' => 'Space (raw)', 'bw' => 'Bandwidth', 'ops' => 'Operations', 'lat' => 'Disk latency'];
+const ARC_GRAPHS = ['arcsize' => 'ARC size', 'archit' => 'ARC hit rate', 'arcreq' => 'ARC requests', 'arcmiss' => 'ARC misses'];
 const DISK_GRAPHS = ['dbusy' => 'Busy', 'dbw' => 'Bandwidth', 'dops' => 'Operations', 'dlat' => 'Average latency'];
-const GRAPHS = POOL_GRAPHS + DISK_GRAPHS;
+const GRAPHS = POOL_GRAPHS + ARC_GRAPHS + DISK_GRAPHS;
 
 // Plot widths in pixels: the most (and the default), and the least a chart may be asked to shrink to.
 const PLOT_MAX = 720;
@@ -101,7 +104,7 @@ function graphArgs(string $pool, string $g, int $secs, array $leaves, int $plot 
     $esc = fn(string $s) => str_replace(':', '\:', $s);
     $B = $BASE === 1024 ? 'iB' : 'B';                 // rrdtool's prefix (k, M, G…) + this
     $args = ['graph', '-', '--imgformat', 'PNG', '--start', "-$secs", '--end', 'now', '--width', (string)$plot, '--height', '200',
-             '--title', $esc(GRAPHS[$g] . (isset(DISK_GRAPHS[$g]) ? ', per disk' : " of $pool")), '--base', (string)$BASE,
+             '--title', $esc(GRAPHS[$g] . (isset(DISK_GRAPHS[$g]) ? ', per disk' : (isset(ARC_GRAPHS[$g]) ? '' : " of $pool"))), '--base', (string)$BASE,
              '--color', 'BACK#C0C0C0', '--color', 'CANVAS#FFFFFF', '--color', 'SHADEA#FFFFFF', '--color', 'SHADEB#808080',
              '--color', 'FONT#000000', '--color', 'FRAME#000000', '--color', 'ARROW#000000', '--color', 'AXIS#000000',
              '--color', 'GRID#D8D8D8', '--color', 'MGRID#A0A0A0',
@@ -133,6 +136,39 @@ function graphArgs(string $pool, string $g, int $secs, array $leaves, int $plot 
             'ops' => array_merge($readWrite('rops', 'wops', 'ops/s', '%6.0lf %s'), ['--base', '1000']),
             'lat' => [...latencyDefs($poolFile, 'r'), ...latencyDefs($poolFile, 'w'), '--lower-limit', '0', '--vertical-label', 'ms', '--base', '1000',
                       'LINE1:r#C00000:Read ', ...$line('r', '', '', '%6.1lf ms'), 'LINE1:w#0000C0:Write', ...$line('w', '', '', '%6.1lf ms')],
+        });
+    }
+    if (isset(ARC_GRAPHS[$g])) {
+        if (!is_file(ARC_RRD)) return null;
+        $a = str_replace(':', '\:', ARC_RRD);
+        $def = fn(string ...$ds) => array_map(fn($d) => "DEF:$d=$a:$d:AVERAGE", $ds);
+        // Hits over all requests of a kind (dd, dm), in %; unknown (a gap) without requests.
+        $rate = fn(string $k) => ["CDEF:{$k}all={$k}hit,{$k}io,+,{$k}miss,+", "CDEF:$k={$k}all,0,GT,{$k}hit,{$k}all,/,100,*,UNKN,IF"];
+        $bytes = "%6.2lf %s$B";
+        $ops = '%6.1lf %s';
+        return array_merge($args, ['--lower-limit', '0'], match ($g) {
+            'arcsize' => [...$def('size', 'data', 'meta', 'target', 'max'), 'CDEF:other=size,data,-,meta,-,0,MAX',
+                          '--alt-autoscale-max', '--vertical-label', 'bytes',
+                          'AREA:data#000080:Data    ', ...$line('data', '', '', $bytes),
+                          'STACK:meta#4090D0:Metadata', ...$line('meta', '', '', $bytes),
+                          'STACK:other#B0D0E8:Other   ', ...$line('other', '', '', $bytes),
+                          'LINE1:target#FF8000:Target  ', ...$line('target', '', '', $bytes),
+                          'LINE1:max#C00000:Maximum ', ...$line('max', '', '', $bytes)],
+            'archit' => [...$def('ddhit', 'ddio', 'ddmiss', 'dmhit', 'dmio', 'dmmiss'), ...$rate('dd'), ...$rate('dm'),
+                         '--upper-limit', '100', '--rigid', '--base', '1000', '--vertical-label', '%',
+                         'LINE1:dd#0000C0:Data    ', ...$line('dd', '', '', '%5.1lf%%'),
+                         'LINE1:dm#00A000:Metadata', ...$line('dm', '', '', '%5.1lf%%')],
+            'arcreq' => [...$def('ddhit', 'ddio', 'ddmiss', 'dmhit', 'dmio', 'dmmiss'),
+                         'CDEF:miss=ddmiss,dmmiss,+', 'CDEF:wait=ddio,dmio,+', 'CDEF:hit=ddhit,dmhit,+',
+                         '--base', '1000', '--vertical-label', 'requests/s',
+                         'AREA:miss#C00000:Misses   ', ...$line('miss', '', '', $ops),
+                         'STACK:wait#FFC000:In flight', ...$line('wait', '', '', $ops),
+                         'STACK:hit#80C880:Hits     ', ...$line('hit', '', '', $ops)],
+            'arcmiss' => [...$def('ddmiss', 'dmmiss', 'pdmiss', 'pmmiss'), 'CDEF:pf=pdmiss,pmmiss,+',
+                          '--base', '1000', '--vertical-label', 'misses/s',
+                          'LINE1:ddmiss#0000C0:Data    ', ...$line('ddmiss', '', '', $ops),
+                          'LINE1:dmmiss#00A000:Metadata', ...$line('dmmiss', '', '', $ops),
+                          'LINE1:pf#FF8000:Prefetch', ...$line('pf', '', '', $ops)],
         });
     }
     // Disks: rates from the DERIVE totals. Busy is busy ms per second / 10; latency is service

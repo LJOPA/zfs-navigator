@@ -10,6 +10,8 @@
 //                     plus 1/0 for each operation running at the sample's start (from
 //                     `zpool status -j`), which the page shades behind its graphs. Latency is also
 //                     kept times operations (rms, wms), so an idle minute counts as 0, not unknown.
+//   arc.rrd           the ARC (ZFS's read cache in memory, one for all pools): its sizes now, and its
+//                     running totals of hits and misses since boot, stored as DERIVE like the disks'.
 //   hostname          the host's full name from DNS, refreshed hourly, for the pages' header
 //                     (so no page load waits on a DNS lookup).
 // Read-only towards ZFS: runs only `zpool list/iostat`, iostat, geom and sysctl.
@@ -33,6 +35,16 @@ const OPS = ['scrub', 'resilver', 'expand', 'trim', 'init', 'removal'];
 // requests, bytes, service time and busy time in ms. qlen is the queue length right now.
 const DISK_DS = ['rops' => 'DERIVE', 'wops' => 'DERIVE', 'rbytes' => 'DERIVE', 'wbytes' => 'DERIVE',
                  'svcms' => 'DERIVE', 'busyms' => 'DERIVE', 'qlen' => 'GAUGE'];
+// The ARC, from sysctl kstat.zfs.misc.arcstats: [data source => [type, counter]]. Sizes in bytes (max is the
+// most it may grow to, target what ZFS is aiming for now), then requests since boot: d = demand (something
+// asked for the block), p = prefetch (ZFS read ahead), d/m = data/metadata, then hit, iohit (the block
+// was already on its way from disk) or miss.
+const ARC_DS = ['size' => ['GAUGE', 'size'], 'target' => ['GAUGE', 'c'], 'max' => ['GAUGE', 'c_max'],
+                'data' => ['GAUGE', 'data_size'], 'meta' => ['GAUGE', 'metadata_size'],
+                'ddhit' => ['DERIVE', 'demand_data_hits'], 'ddio' => ['DERIVE', 'demand_data_iohits'], 'ddmiss' => ['DERIVE', 'demand_data_misses'],
+                'dmhit' => ['DERIVE', 'demand_metadata_hits'], 'dmio' => ['DERIVE', 'demand_metadata_iohits'], 'dmmiss' => ['DERIVE', 'demand_metadata_misses'],
+                'pdhit' => ['DERIVE', 'prefetch_data_hits'], 'pdio' => ['DERIVE', 'prefetch_data_iohits'], 'pdmiss' => ['DERIVE', 'prefetch_data_misses'],
+                'pmhit' => ['DERIVE', 'prefetch_metadata_hits'], 'pmio' => ['DERIVE', 'prefetch_metadata_iohits'], 'pmmiss' => ['DERIVE', 'prefetch_metadata_misses']];
 
 // Step 60 s; kept: minutes for 2 days, 5 minutes for 2 weeks, hours for 2 months, days for 5 years.
 function create(string $file, array $ds): void {
@@ -116,6 +128,18 @@ if ($disks) {
         update($file, [round($f[1]), round($f[2]), round($f[3] * 1024), round($f[4] * 1024),
                        round($f[6] * 1000), round($f[7] * 1000), $f[5]]);
     }
+}
+
+// The ARC's sizes and totals.
+$arc = [];
+foreach (explode("\n", (string)shell_exec('/sbin/sysctl kstat.zfs.misc.arcstats 2>/dev/null')) as $l)
+    if (preg_match('/^kstat\.zfs\.misc\.arcstats\.(\w+): (\d+)$/', $l, $m)) $arc[$m[1]] = $m[2];
+if ($arc) {
+    $file = RRD_DIR . '/arc.rrd';
+    $ds = array_map(fn($d) => $d[0], ARC_DS);
+    create($file, $ds);
+    ensureDs($file, $ds);
+    update($file, array_map(fn($d) => $arc[$d[1]] ?? 'U', array_values(ARC_DS)));
 }
 
 // -H without -v: one line per report; the second is the sample. Columns: name alloc free

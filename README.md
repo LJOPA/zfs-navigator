@@ -28,8 +28,10 @@ It only ever runs `zpool list/status/get/iostat` and `zfs list/get`; it never ch
   - **Devices diagram:** the pool, a branch per vdev class (data, special, dedup, log, cache,
     spares), and each vdev with every physical device as a cylinder showing bay, model, serial,
     state, errors and busy %.
-  - **Graphs:** RRDtool graphs of pool and per-disk I/O over an hour to a year, shaded where a
-    pool operation was running.
+  - **Graphs:** RRDtool graphs of pool and per-disk I/O and the ARC over an hour to a year, shaded
+    where a pool operation was running.
+  - **ARC:** ZFS's read cache in memory, shared by every pool: its size against its target and
+    maximum, what it holds, what compression saves, and its hit rate, requests and misses.
 - **Snapshot schedule** (`schedule.php`)
   - **Schedule:** the zfstools schedule read from cron.
   - **Coverage charts:** one per dataset, showing how far back each snapshot's changes go.
@@ -114,9 +116,13 @@ Cron runs `collect.php` every minute as `www`, which writes to `/var/db/zfs-navi
     and latency times operations, so averages over partly idle spans keep their latency.
   - **Operations:** a 1/0 flag for each operation running (from `zpool status -j`), which the
     graphs shade.
+- **`arc.rrd`**
+  - **Source:** the ARC's counters (`sysctl kstat.zfs.misc.arcstats`): its sizes, and its running
+    totals of hits, misses and requests in flight, for data and metadata, asked for and prefetched.
+  - **Stored as:** the totals as `DERIVE`, like the disks', so there are no gaps.
 
 **Retention:** minutes for 2 days, 5 minutes for 2 weeks, hours for 2 months, days for 5
-years. That is about 1.5 MB per file, and it never grows.
+years. That is 1 to 3 MB per file, and it never grows.
 
 ## Caching
 
