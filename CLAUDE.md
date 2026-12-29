@@ -75,7 +75,7 @@ Check visual changes in the browser too, since the pictures are what matter.
     `BOX` is a single boxed cell (health status, `zpool status` output).
   - **CSS:** essentially none; the user wants it minimal. The exceptions, all in `lib/header.php`:
     the font rule (`<font face>` doesn't reach into table cells), the sort cursor, the nav
-    tabs and the pinned » link, the section bars' margins (`table.bar`, so the space around a
+    tabs, the pinned » link and settings tab (with the sidebar's least height), the section bars' margins (`table.bar`, so the space around a
     bar is the same whatever is next to it) and the width of notes (`p.note`, 720px).
   - **Text:** body text is 13px. Explanatory notes go through `note()` at full size, not
     `<small>`, and headings inside a section through `subHead()`.
@@ -117,10 +117,18 @@ Keep these unless the user changes them:
   (and top, except on the first tab, whose top stays flat) curves outward into the strip. The
   other tabs run under the page: its edge is a dark line over their right ends with a shadow
   falling on them, and next to the open tab its curve cuts across their corner in its colour
-  (`img/NAME-above-OPEN.png`, `-below-OPEN`). The settings and « Hide (which folds the whole
-  sidebar away in place, no reload; » brings it back, pinned to the bottom of the window) sit
+  (`img/NAME-above-OPEN.png`, `-below-OPEN`). The settings sit
   in their own grey tab, always pressed in, under the page like the rest and never open,
-  drawn in slices (`img/settings-*.png`). The sidebar has no colour of its own: the paper
+  drawn in slices (`img/settings-*.png`). It is apart from the others, always on screen at the
+  bottom of the window (sticky: `#settings`' `top` in `lib/header.php` is the window's height
+  less 280 px, the height of it and the Hide tab, and the 8 px margin, so change it if theirs
+  does), but in a
+  window too short for both it starts below the tabs rather than cover them. Between them the
+  page's edge and its shadow run down the bare paper (`img/edge.png`), and the last tab's curve,
+  when it is open, is drawn on it (`img/clock-foot.png`). Directly below the settings, « Hide is
+  a raised grey tab of its own with plain burgundy lettering (`img/hide.png`); it folds the whole
+  sidebar away in place, no reload, and shrinks to a small » tab (`img/show.png`) in the same
+  corner of the window, which brings it back. The sidebar has no colour of its own: the paper
   shows through. Headings there are burgundy, labels black. The health page's is **Performance & Health** (also
   its heading).
 - **Background:** grey mottled paper. Pictures the app draws have transparent backgrounds so it

@@ -36,8 +36,8 @@ It only ever runs `zpool list/status/get/iostat` and `zfs list/get`; it never ch
   - **Coming up:** the next snapshots due.
 
 Picture tabs in the sidebar, like an address book's index tabs, move between the pages.
-Below them a grey tab holds the display settings, kept in cookies, and « Hide, which folds the
-sidebar away (» brings it back):
+A grey tab, always at the bottom of the window, holds the display settings, kept in cookies. The
+« Hide tab below it folds the sidebar away and shrinks to a small » tab, which brings it back:
 
 - **Units:** binary (KiB) or decimal (kB).
 - **Cylinder scale:** linear or logarithmic.
