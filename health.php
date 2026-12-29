@@ -110,7 +110,11 @@ window.onresize = function () {
            Hit rate and requests count only what something asked for: a hit was answered from memory, a miss
            from disk, and one in flight was already on its way from disk. A gap in the hit rate is a time with no requests.
            Prefetch misses are blocks ZFS read ahead because it expected them to be wanted, so they aren\'t a bad sign.
-           ZFS moves the target below the maximum when other programs need the memory.'],
+           ZFS moves the target below the maximum when other programs need the memory.
+           The bar stands for all of the system\'s RAM: dark is the ARC now, lighter the room it may still grow into.'],
+        'L2ARC' => [L2_GRAPHS, 'The L2ARC is the ARC\'s second level, on the cache devices of every pool together. Only reads the ARC
+           missed are looked up in it, prefetches included, so its hit rate is naturally much lower than the ARC\'s. ZFS fills
+           it slowly with blocks about to leave the ARC. Finding them again takes some of the ARC\'s memory, shown as headers.'],
         'Disks' => [DISK_GRAPHS, 'From each disk\'s running totals since boot (<tt>iostat -I</tt>), read every minute, so
            every second is counted. Bandwidth and operations are reads plus writes; average latency is service
            time per request over both, as the totals don\'t split it.
@@ -119,7 +123,8 @@ window.onresize = function () {
     $shown = 0;
     foreach ($notes as $heading => [$list, $note]):
         $ok = array_filter(array_keys($list), fn($g) => graphArgs($pool, $g, RANGES[$range], $leaves) !== null);
-        $summary = $heading === 'ARC' ? arcSummary() : '';
+        if ($heading === 'L2ARC' && !hasL2(arcStats())) continue;
+        $summary = match ($heading) { 'ARC' => arcSummary(), 'L2ARC' => l2Summary(), default => '' };
         if (!$ok && $summary === '') continue;
         if ($ok) $shown++; ?>
 <?= subHead($heading) ?>

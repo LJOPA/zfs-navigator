@@ -6,7 +6,7 @@ if (!defined('ZFSNAV')) { http_response_code(404); exit; }   // an include, not 
 // collect.php runs each minute and fills RRD_DIR: disk-<serial>.rrd from each disk's running
 // totals (iostat -I, stored as DERIVE, so RRDtool hands back per-second rates covering every
 // minute), pool-<pool>.rrd from a 50-second `zpool iostat` sample (no running totals there),
-// arc.rrd from the ARC's counters (sizes, and running totals of hits and misses).
+// arc.rrd from the ARC's counters (sizes, and running totals of hits and misses), with the L2ARC's.
 // The page draws them with `rrdtool graph` (?png=rrd&pool=P&g=GRAPH&r=RANGE) and takes each
 // disk's newest minute for its busy meter.
 
@@ -87,11 +87,13 @@ function latencyDefs(string $file, string $v): array {
             "CDEF:$v={$v}ms,UN,{$v}lat,{$v}ms,0,GT,{$v}ms,{$v}ops,/,{$v}lat,IF,IF"];
 }
 
-// Graphs in their three groups on the page: the pool's own, the ARC's, then one line per disk.
+// Graphs in their groups on the page: the pool's own, the ARC's, the L2ARC's (with a cache device), then
+// one line per disk.
 const POOL_GRAPHS = ['space' => 'Space (raw)', 'bw' => 'Bandwidth', 'ops' => 'Operations', 'lat' => 'Disk latency'];
 const ARC_GRAPHS = ['arcsize' => 'ARC size', 'archit' => 'ARC hit rate', 'arcreq' => 'ARC requests', 'arcmiss' => 'ARC misses'];
+const L2_GRAPHS = ['l2size' => 'L2ARC size', 'l2rate' => 'L2ARC hit rate', 'l2req' => 'L2ARC requests', 'l2bw' => 'L2ARC bandwidth'];
 const DISK_GRAPHS = ['dbusy' => 'Busy', 'dbw' => 'Bandwidth', 'dops' => 'Operations', 'dlat' => 'Average latency'];
-const GRAPHS = POOL_GRAPHS + ARC_GRAPHS + DISK_GRAPHS;
+const GRAPHS = POOL_GRAPHS + ARC_GRAPHS + L2_GRAPHS + DISK_GRAPHS;
 
 // Plot widths in pixels: the most (and the default), and the least a chart may be asked to shrink to.
 const PLOT_MAX = 720;
@@ -104,7 +106,7 @@ function graphArgs(string $pool, string $g, int $secs, array $leaves, int $plot 
     $esc = fn(string $s) => str_replace(':', '\:', $s);
     $B = $BASE === 1024 ? 'iB' : 'B';                 // rrdtool's prefix (k, M, G…) + this
     $args = ['graph', '-', '--imgformat', 'PNG', '--start', "-$secs", '--end', 'now', '--width', (string)$plot, '--height', '200',
-             '--title', $esc(GRAPHS[$g] . (isset(DISK_GRAPHS[$g]) ? ', per disk' : (isset(ARC_GRAPHS[$g]) ? '' : " of $pool"))), '--base', (string)$BASE,
+             '--title', $esc(GRAPHS[$g] . (isset(DISK_GRAPHS[$g]) ? ', per disk' : (isset((ARC_GRAPHS + L2_GRAPHS)[$g]) ? '' : " of $pool"))), '--base', (string)$BASE,
              '--color', 'BACK#C0C0C0', '--color', 'CANVAS#FFFFFF', '--color', 'SHADEA#FFFFFF', '--color', 'SHADEB#808080',
              '--color', 'FONT#000000', '--color', 'FRAME#000000', '--color', 'ARROW#000000', '--color', 'AXIS#000000',
              '--color', 'GRID#D8D8D8', '--color', 'MGRID#A0A0A0',
@@ -138,7 +140,7 @@ function graphArgs(string $pool, string $g, int $secs, array $leaves, int $plot 
                       'LINE1:r#C00000:Read ', ...$line('r', '', '', '%6.1lf ms'), 'LINE1:w#0000C0:Write', ...$line('w', '', '', '%6.1lf ms')],
         });
     }
-    if (isset(ARC_GRAPHS[$g])) {
+    if (isset((ARC_GRAPHS + L2_GRAPHS)[$g])) {
         if (!is_file(ARC_RRD)) return null;
         $a = str_replace(':', '\:', ARC_RRD);
         $def = fn(string ...$ds) => array_map(fn($d) => "DEF:$d=$a:$d:AVERAGE", $ds);
@@ -147,13 +149,14 @@ function graphArgs(string $pool, string $g, int $secs, array $leaves, int $plot 
         $bytes = "%6.2lf %s$B";
         $ops = '%6.1lf %s';
         return array_merge($args, ['--lower-limit', '0'], match ($g) {
-            'arcsize' => [...$def('size', 'data', 'meta', 'target', 'max'), 'CDEF:other=size,data,-,meta,-,0,MAX',
+            'arcsize' => [...$def('size', 'data', 'meta', 'target', 'max', 'ram'), 'CDEF:other=size,data,-,meta,-,0,MAX',
                           '--alt-autoscale-max', '--vertical-label', 'bytes',
                           'AREA:data#000080:Data    ', ...$line('data', '', '', $bytes),
                           'STACK:meta#4090D0:Metadata', ...$line('meta', '', '', $bytes),
                           'STACK:other#B0D0E8:Other   ', ...$line('other', '', '', $bytes),
                           'LINE1:target#FF8000:Target  ', ...$line('target', '', '', $bytes),
-                          'LINE1:max#C00000:Maximum ', ...$line('max', '', '', $bytes)],
+                          'LINE1:max#C00000:Maximum ', ...$line('max', '', '', $bytes),
+                          'LINE1:ram#000000:RAM     ', ...$line('ram', '', '', $bytes)],
             'archit' => [...$def('ddhit', 'ddio', 'ddmiss', 'dmhit', 'dmio', 'dmmiss'), ...$rate('dd'), ...$rate('dm'),
                          '--upper-limit', '100', '--rigid', '--base', '1000', '--vertical-label', '%',
                          'LINE1:dd#0000C0:Data    ', ...$line('dd', '', '', '%5.1lf%%'),
@@ -169,6 +172,18 @@ function graphArgs(string $pool, string $g, int $secs, array $leaves, int $plot 
                           'LINE1:ddmiss#0000C0:Data    ', ...$line('ddmiss', '', '', $ops),
                           'LINE1:dmmiss#00A000:Metadata', ...$line('dmmiss', '', '', $ops),
                           'LINE1:pf#FF8000:Prefetch', ...$line('pf', '', '', $ops)],
+            'l2size' => [...$def('l2size', 'l2asize'), '--vertical-label', 'bytes',
+                         'AREA:l2asize#4090D0:On the device', ...$line('l2asize', '', '', $bytes),
+                         'LINE1:l2size#000080:Uncompressed ', ...$line('l2size', '', '', $bytes)],
+            'l2rate' => [...$def('l2hit', 'l2miss'), 'CDEF:all=l2hit,l2miss,+', 'CDEF:rate=all,0,GT,l2hit,all,/,100,*,UNKN,IF',
+                         '--upper-limit', '100', '--rigid', '--base', '1000', '--vertical-label', '%',
+                         'LINE1:rate#0000C0:Hit rate', ...$line('rate', '', '', '%5.1lf%%')],
+            'l2req' => [...$def('l2hit', 'l2miss'), '--base', '1000', '--vertical-label', 'requests/s',
+                        'AREA:l2hit#80C880:Hits  ', ...$line('l2hit', '', '', $ops),
+                        'STACK:l2miss#C00000:Misses', ...$line('l2miss', '', '', $ops)],
+            'l2bw' => [...$def('l2rd', 'l2wr'), '--vertical-label', 'bytes/s',
+                       'LINE1:l2rd#00A000:Read ', ...$line('l2rd', '', '', "%6.1lf %s$B/s"),
+                       'LINE1:l2wr#0000C0:Write', ...$line('l2wr', '', '', "%6.1lf %s$B/s")],
         });
     }
     // Disks: rates from the DERIVE totals. Busy is busy ms per second / 10; latency is service

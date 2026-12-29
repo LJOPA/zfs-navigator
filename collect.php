@@ -10,7 +10,8 @@
 //                     plus 1/0 for each operation running at the sample's start (from
 //                     `zpool status -j`), which the page shades behind its graphs. Latency is also
 //                     kept times operations (rms, wms), so an idle minute counts as 0, not unknown.
-//   arc.rrd           the ARC (ZFS's read cache in memory, one for all pools): its sizes now, and its
+//   arc.rrd           the ARC (ZFS's read cache in memory, one for all pools) and the L2ARC (its second
+//                     level, on cache devices): their sizes now and the system's RAM, and their
 //                     running totals of hits and misses since boot, stored as DERIVE like the disks'.
 //   hostname          the host's full name from DNS, refreshed hourly, for the pages' header
 //                     (so no page load waits on a DNS lookup).
@@ -38,13 +39,17 @@ const DISK_DS = ['rops' => 'DERIVE', 'wops' => 'DERIVE', 'rbytes' => 'DERIVE', '
 // The ARC, from sysctl kstat.zfs.misc.arcstats: [data source => [type, counter]]. Sizes in bytes (max is the
 // most it may grow to, target what ZFS is aiming for now), then requests since boot: d = demand (something
 // asked for the block), p = prefetch (ZFS read ahead), d/m = data/metadata, then hit, iohit (the block
-// was already on its way from disk) or miss.
+// was already on its way from disk) or miss. ram is all of the system's memory. l2*: the L2ARC, all zero
+// without a cache device: bytes held uncompressed and on the device, hits, misses, bytes read and written.
 const ARC_DS = ['size' => ['GAUGE', 'size'], 'target' => ['GAUGE', 'c'], 'max' => ['GAUGE', 'c_max'],
+                'ram' => ['GAUGE', 'memory_all_bytes'],
                 'data' => ['GAUGE', 'data_size'], 'meta' => ['GAUGE', 'metadata_size'],
                 'ddhit' => ['DERIVE', 'demand_data_hits'], 'ddio' => ['DERIVE', 'demand_data_iohits'], 'ddmiss' => ['DERIVE', 'demand_data_misses'],
                 'dmhit' => ['DERIVE', 'demand_metadata_hits'], 'dmio' => ['DERIVE', 'demand_metadata_iohits'], 'dmmiss' => ['DERIVE', 'demand_metadata_misses'],
                 'pdhit' => ['DERIVE', 'prefetch_data_hits'], 'pdio' => ['DERIVE', 'prefetch_data_iohits'], 'pdmiss' => ['DERIVE', 'prefetch_data_misses'],
-                'pmhit' => ['DERIVE', 'prefetch_metadata_hits'], 'pmio' => ['DERIVE', 'prefetch_metadata_iohits'], 'pmmiss' => ['DERIVE', 'prefetch_metadata_misses']];
+                'pmhit' => ['DERIVE', 'prefetch_metadata_hits'], 'pmio' => ['DERIVE', 'prefetch_metadata_iohits'], 'pmmiss' => ['DERIVE', 'prefetch_metadata_misses'],
+                'l2size' => ['GAUGE', 'l2_size'], 'l2asize' => ['GAUGE', 'l2_asize'], 'l2hit' => ['DERIVE', 'l2_hits'], 'l2miss' => ['DERIVE', 'l2_misses'],
+                'l2rd' => ['DERIVE', 'l2_read_bytes'], 'l2wr' => ['DERIVE', 'l2_write_bytes']];
 
 // Step 60 s; kept: minutes for 2 days, 5 minutes for 2 weeks, hours for 2 months, days for 5 years.
 function create(string $file, array $ds): void {
@@ -130,7 +135,7 @@ if ($disks) {
     }
 }
 
-// The ARC's sizes and totals.
+// The ARC's and L2ARC's sizes and totals.
 $arc = [];
 foreach (explode("\n", (string)shell_exec('/sbin/sysctl kstat.zfs.misc.arcstats 2>/dev/null')) as $l)
     if (preg_match('/^kstat\.zfs\.misc\.arcstats\.(\w+): (\d+)$/', $l, $m)) $arc[$m[1]] = $m[2];
