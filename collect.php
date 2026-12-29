@@ -8,7 +8,8 @@
 //   pool-<pool>.rrd   raw alloc/free, ops, bandwidth, disk latency and total wait, sampled over
 //                     50 s with `zpool iostat` (it has no running totals), stored as averages;
 //                     plus 1/0 for each operation running at the sample's start (from
-//                     `zpool status -j`), which the page shades behind its graphs.
+//                     `zpool status -j`), which the page shades behind its graphs. Latency is also
+//                     kept times operations (rms, wms), so an idle minute counts as 0, not unknown.
 //   hostname          the host's full name from DNS, refreshed hourly, for the pages' header
 //                     (so no page load waits on a DNS lookup).
 // Read-only towards ZFS: runs only `zpool list/iostat`, iostat, geom and sysctl.
@@ -23,7 +24,10 @@ const POOL_DS = ['alloc' => 'GAUGE', 'free' => 'GAUGE', 'rops' => 'GAUGE', 'wops
                  'wbw' => 'GAUGE', 'rlat' => 'GAUGE', 'wlat' => 'GAUGE', 'rwait' => 'GAUGE', 'wwait' => 'GAUGE',
                  // Operations (added later: older files get them by ensureDs(), at the end, in this order).
                  'scrub' => 'GAUGE', 'resilver' => 'GAUGE', 'expand' => 'GAUGE', 'trim' => 'GAUGE',
-                 'init' => 'GAUGE', 'removal' => 'GAUGE'];
+                 'init' => 'GAUGE', 'removal' => 'GAUGE',
+                 // Disk latency x operations, ms per second (added later still): averaged over any span
+                 // and divided by the average operations, it gives the latency per request.
+                 'rms' => 'GAUGE', 'wms' => 'GAUGE'];
 const OPS = ['scrub', 'resilver', 'expand', 'trim', 'init', 'removal'];
 // Disk totals (DERIVE: per-second rates; a reboot's reset to zero reads as unknown, not negative):
 // requests, bytes, service time and busy time in ms. qlen is the queue length right now.
@@ -123,11 +127,13 @@ foreach ($procs as $pool => $fh) {
     $f = isset($lines[1]) ? explode("\t", $lines[1]) : [];
     if (count($f) < 11 || $f[0] !== $pool) continue;
     $ms = fn($ns) => is_numeric($ns) ? $ns / 1e6 : 'U';
+    // No requests: no latency ('-'), but no time spent either.
+    $spent = fn($ops, $ns) => is_numeric($ns) ? $ops * $ns / 1e6 : ((float)$ops == 0 ? 0 : 'U');
     $file = RRD_DIR . '/pool-' . safe($pool) . '.rrd';
     create($file, POOL_DS);
     ensureDs($file, POOL_DS);
     update($file, [$f[1], $f[2], $f[3], $f[4], $f[5], $f[6], $ms($f[9]), $ms($f[10]), $ms($f[7]), $ms($f[8]),
-                   ...array_values($running[$pool])]);
+                   ...array_values($running[$pool]), $spent($f[3], $f[9]), $spent($f[4], $f[10])]);
 }
 
 // The full host name, looked up here, after the samples, at most once an hour.

@@ -68,6 +68,23 @@ function opsInRange(string $pool, int $secs): array {
     return $memo["$pool/$secs"] = array_keys(array_intersect_key(OP_SHADES, $found));
 }
 
+// Whether an RRD has a data source: one added in an update is missing until collect.php next runs.
+function rrdHas(string $file, string $ds): bool {
+    [$rc, $out] = run(RRDTOOL, ['lastupdate', $file]);
+    return !$rc && in_array($ds, preg_split('/\s+/', trim($out[0] ?? '')), true);
+}
+
+// A pool's disk latency as `rrdtool graph` definitions for $v ('r' or 'w'). Time spent over requests
+// (rms / rops) covers a span that was partly idle, where RRDtool drops the plain average (rlat) if
+// over half is unknown. rlat stands in for history from before rms was kept, and for under 1 op/s,
+// which zpool iostat rounds down to 0.
+function latencyDefs(string $file, string $v): array {
+    $f = str_replace(':', '\:', $file);
+    if (!rrdHas($file, "{$v}ms")) return ["DEF:$v=$f:{$v}lat:AVERAGE"];
+    return ["DEF:{$v}lat=$f:{$v}lat:AVERAGE", "DEF:{$v}ms=$f:{$v}ms:AVERAGE", "DEF:{$v}ops=$f:{$v}ops:AVERAGE",
+            "CDEF:$v={$v}ms,UN,{$v}lat,{$v}ms,0,GT,{$v}ms,{$v}ops,/,{$v}lat,IF,IF"];
+}
+
 // Graphs in their two groups on the page: the pool's own, then one line per disk.
 const POOL_GRAPHS = ['space' => 'Space (raw)', 'bw' => 'Bandwidth', 'ops' => 'Operations', 'lat' => 'Disk latency'];
 const DISK_GRAPHS = ['dbusy' => 'Busy', 'dbw' => 'Bandwidth', 'dops' => 'Operations', 'dlat' => 'Average latency'];
@@ -105,11 +122,12 @@ function graphArgs(string $pool, string $g, int $secs, array $leaves): ?array {
     if ($g === 'space' || $g === 'bw' || $g === 'ops' || $g === 'lat') {
         if (!is_file($poolFile)) return null;
         return array_merge($args, match ($g) {
-            'space' => ["DEF:a=$f:alloc:AVERAGE", "DEF:fr=$f:free:AVERAGE", '--lower-limit', '0', '--vertical-label', 'bytes',
+            // --alt-autoscale-max: the axis ends just above the pool's size, not at the next round number
+            'space' => ["DEF:a=$f:alloc:AVERAGE", "DEF:fr=$f:free:AVERAGE", '--lower-limit', '0', '--alt-autoscale-max', '--vertical-label', 'bytes',
                         'AREA:a#000080:Allocated', ...$line('a', '', '', "%6.2lf %s$B"), 'STACK:fr#E0E0D080:Free     ', ...$line('fr', '', '', "%6.2lf %s$B")],
             'bw'  => $readWrite('rbw', 'wbw', 'bytes/s', "%6.1lf %s$B/s"),
             'ops' => array_merge($readWrite('rops', 'wops', 'ops/s', '%6.0lf %s'), ['--base', '1000']),
-            'lat' => ["DEF:r=$f:rlat:AVERAGE", "DEF:w=$f:wlat:AVERAGE", '--lower-limit', '0', '--vertical-label', 'ms', '--base', '1000',
+            'lat' => [...latencyDefs($poolFile, 'r'), ...latencyDefs($poolFile, 'w'), '--lower-limit', '0', '--vertical-label', 'ms', '--base', '1000',
                       'LINE1:r#C00000:Read ', ...$line('r', '', '', '%6.1lf ms'), 'LINE1:w#0000C0:Write', ...$line('w', '', '', '%6.1lf ms')],
         });
     }

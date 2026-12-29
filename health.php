@@ -66,10 +66,12 @@ function healthPage(string $pool): string {
            totals, so the last 10 seconds of each minute go unseen). Bandwidth and operations count parity too.
            Disk latency is the time a request spent at the disk,
            not counting the time it queued in ZFS first (scrub and resilver reads queue on purpose).
+           Gaps in it are times with no reads or writes to measure.
            Shaded bands, here and below, mark when a scrub, resilver or other pool operation was running.'],
         'Disks' => [DISK_GRAPHS, 'From each disk\'s running totals since boot (<tt>iostat -I</tt>), read every minute, so
            every second is counted. Bandwidth and operations are reads plus writes; average latency is service
-           time per request over both, as the totals don\'t split it.'],
+           time per request over both, as the totals don\'t split it.
+           Gaps in it are times with no reads or writes to measure.'],
     ];
     $shown = 0;
     foreach ($notes as $heading => [$list, $note]):

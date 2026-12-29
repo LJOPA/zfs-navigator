@@ -106,7 +106,8 @@ Cron runs `collect.php` every minute as `www`, which writes to `/var/db/zfs-navi
   - **Naming:** by serial, so a disk keeps its history if it moves bay.
 - **`pool-<pool>.rrd`**
   - **Source:** a 50-second `zpool iostat` sample each minute, because ZFS keeps no running
-    totals for pool latency. It holds space, operations, bandwidth and latency.
+    totals for pool latency. It holds space, operations, bandwidth and latency,
+    and latency times operations, so averages over partly idle spans keep their latency.
   - **Operations:** a 1/0 flag for each operation running (from `zpool status -j`), which the
     graphs shade.
 

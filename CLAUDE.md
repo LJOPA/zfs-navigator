@@ -209,7 +209,9 @@ keep it current.
 
 - **Disk RRDs:** DERIVE counters from `iostat -x -I`. DERIVE accepts integers only, so store
   ms and bytes, printed with `%.0f`.
-- **Pool RRDs:** GAUGE averages of a 50 s `zpool iostat` sample, plus operation flags.
+- **Pool RRDs:** GAUGE averages of a 50 s `zpool iostat` sample, plus operation flags. An idle
+  sample has no latency (unknown), so `rms`/`wms` (latency × ops, 0 when idle) are kept too and
+  the graph divides them by ops (`latencyDefs()`); `rlat`/`wlat` serve older history.
 - **Adding a data source:** append it to the end of `POOL_DS`/`DISK_DS`. `ensureDs()` adds
   missing ones to existing files with `rrdtool tune`, which keeps history. Changing a DS's type
   needs a new file.
