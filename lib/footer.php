@@ -25,6 +25,7 @@ function fold(close) {
   until.setTime(until.getTime() + 10 * 365 * 86400000);
   document.cookie = 'zfssidebar=' + (close ? 'closed' : 'open') + '; expires=' + until.toUTCString()
     + '; path=<?= h(cookiePath()) ?>; SameSite=Lax';
+  if (window.fitCharts) fitCharts();             // the health page's charts have more or less room now
   return false;
 }
 

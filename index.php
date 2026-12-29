@@ -32,12 +32,15 @@ if (isset($_GET['png']) && preg_match('/^[0-9a-f]{32}$/', $_GET['v'] ?? '')
     exit;
 }
 
-// ?png=rrd&pool=POOL&g=GRAPH&r=RANGE: an I/O history graph for the health page, drawn by rrdtool.
+// ?png=rrd&pool=POOL&g=GRAPH&r=RANGE&w=WIDTH: an I/O history graph for the health page, drawn by
+// rrdtool with a plot WIDTH pixels wide (the page's script picks it to fit the window).
 if (($_GET['png'] ?? '') === 'rrd') {
     $p = $_GET['pool'] ?? '';
     $st = in_array($p, array_column(rows(ZPOOL, ['list', '-H', '-o', 'name']), 0), true) ? poolStatus($p) : null;
+    $w = $_GET['w'] ?? '';
+    $w = isDigits($w) ? max(PLOT_MIN, min(PLOT_MAX, (int)$w)) : PLOT_MAX;
     $args = $st && isset(GRAPHS[$_GET['g'] ?? ''], RANGES[$_GET['r'] ?? ''])
-        ? graphArgs($p, $_GET['g'], RANGES[$_GET['r']], array_merge(...array_map(fn($g) => $g['leaves'], annotateLeaves(vdevGroups($st)))))
+        ? graphArgs($p, $_GET['g'], RANGES[$_GET['r']], array_merge(...array_map(fn($g) => $g['leaves'], annotateLeaves(vdevGroups($st)))), $w)
         : null;
     $png = $args ? shell_exec(RRDTOOL . ' ' . implode(' ', array_map('escapeshellarg', $args)) . ' 2>/dev/null') : null;
     if (!$png || !str_starts_with($png, "\x89PNG")) { http_response_code(404); exit; }

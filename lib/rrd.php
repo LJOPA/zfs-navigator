@@ -90,13 +90,17 @@ const POOL_GRAPHS = ['space' => 'Space (raw)', 'bw' => 'Bandwidth', 'ops' => 'Op
 const DISK_GRAPHS = ['dbusy' => 'Busy', 'dbw' => 'Bandwidth', 'dops' => 'Operations', 'dlat' => 'Average latency'];
 const GRAPHS = POOL_GRAPHS + DISK_GRAPHS;
 
+// Plot widths in pixels: the most (and the default), and the least a chart may be asked to shrink to.
+const PLOT_MAX = 720;
+const PLOT_MIN = 300;
+
 // `rrdtool graph` arguments for one graph, or null if its data isn't there. Pool graphs draw
 // reads and writes as two lines; per-disk graphs are one line per disk in its bay order.
-function graphArgs(string $pool, string $g, int $secs, array $leaves): ?array {
+function graphArgs(string $pool, string $g, int $secs, array $leaves, int $plot = PLOT_MAX): ?array {
     global $BASE;
     $esc = fn(string $s) => str_replace(':', '\:', $s);
     $B = $BASE === 1024 ? 'iB' : 'B';                 // rrdtool's prefix (k, M, G…) + this
-    $args = ['graph', '-', '--imgformat', 'PNG', '--start', "-$secs", '--end', 'now', '--width', '720', '--height', '200',
+    $args = ['graph', '-', '--imgformat', 'PNG', '--start', "-$secs", '--end', 'now', '--width', (string)$plot, '--height', '200',
              '--title', $esc(GRAPHS[$g] . (isset(DISK_GRAPHS[$g]) ? ', per disk' : " of $pool")), '--base', (string)$BASE,
              '--color', 'BACK#C0C0C0', '--color', 'CANVAS#FFFFFF', '--color', 'SHADEA#FFFFFF', '--color', 'SHADEB#808080',
              '--color', 'FONT#000000', '--color', 'FRAME#000000', '--color', 'ARROW#000000', '--color', 'AXIS#000000',

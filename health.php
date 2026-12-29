@@ -60,6 +60,43 @@ function healthPage(string $pool): string {
 <?php foreach (RANGES as $r => $secs): ?>
   <?= $r === $range ? "<b>[$r]</b>" : '[<a href="' . h(url(array_merge($_GET, ['r' => $r]))) . "\">$r</a>]" ?>
 <?php endforeach; ?></p>
+<div id="charts"></div>
+<script type="text/javascript">
+<!--
+// Charts are drawn to fit two across, down to a plot of 480 pixels; in a narrower window there is
+// one to a row. chart() writes each picture at the right size as the page loads, so none is drawn
+// twice; fitCharts() asks for new ones when the window or the sidebar changes. ES3, as in footer.php.
+function plotWidth() {
+  var box = document.getElementById('charts'), left = 0, el, win, room, w;
+  for (el = box; el; el = el.offsetParent) left += el.offsetLeft;
+  // Always leave room for a scroll bar, which may only appear once the charts are in.
+  win = Math.min(document.documentElement.clientWidth, (window.innerWidth || 9999) - 16);
+  room = Math.min(box.offsetWidth, win - left - 10);
+  // Around the plot: 95 pixels of axis and frame, 8 of margin and the space between pictures.
+  w = Math.floor(room / 2) - 108;
+  if (w < 480) w = room - 108;
+  w = Math.floor(w / 10) * 10;
+  return w > 0 ? Math.max(<?= PLOT_MIN ?>, Math.min(<?= PLOT_MAX ?>, w)) : <?= PLOT_MAX ?>;
+}
+var plot = plotWidth(), fitTimer = null;
+function chart(src, alt) {
+  document.write('<img name="chart" src="' + src + '&amp;w=' + plot + '" alt="' + alt + '" align="top" hspace="4" vspace="4">');
+}
+function fitCharts() {
+  var w = plotWidth(), i, img;
+  if (w == plot) return;
+  plot = w;
+  for (i = 0; i < document.images.length; i++) {
+    img = document.images[i];
+    if (img.name == 'chart') img.src = img.src.replace(/&w=\d+/, '&w=' + w);
+  }
+}
+window.onresize = function () {
+  if (fitTimer) clearTimeout(fitTimer);
+  fitTimer = setTimeout(fitCharts, 300);
+};
+// -->
+</script>
 <?php $leaves = array_merge(...array_map(fn($g) => $g['leaves'], $groups));
     $notes = [
         'Pool' => [POOL_GRAPHS, 'Averages of a 50-second <tt>zpool iostat</tt> sample taken each minute (it keeps no running
@@ -79,8 +116,10 @@ function healthPage(string $pool): string {
         if (!$ok) continue;
         $shown++; ?>
 <?= subHead($heading) ?>
-<?php foreach ($ok as $g): ?>
-<img src="<?= h(pageUrl('./', ['png' => 'rrd', 'pool' => $pool, 'g' => $g, 'r' => $range, 't' => intdiv(time(), 60)])) ?>" alt="<?= h(GRAPHS[$g]) ?>" align="top" hspace="4" vspace="4">
+<?php foreach ($ok as $g):
+        $src = h(pageUrl('./', ['png' => 'rrd', 'pool' => $pool, 'g' => $g, 'r' => $range, 't' => intdiv(time(), 60)])); ?>
+<script type="text/javascript">chart('<?= $src ?>', '<?= h(GRAPHS[$g]) ?>');</script>
+<noscript><img src="<?= $src ?>" alt="<?= h(GRAPHS[$g]) ?>" align="top" hspace="4" vspace="4"></noscript>
 <?php endforeach; ?>
 <br clear="all">
 <?= note($note) ?>

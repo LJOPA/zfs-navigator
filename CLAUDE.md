@@ -134,7 +134,9 @@ Keep these unless the user changes them:
   bands are dithered (Bayer / clustered dot, no stripes). Labels sit in one tidy column, joined
   by square leaders and brackets.
 - **Coverage charts:** one per dataset, solid tints, shaded by the schedule that took the snapshot.
-- **RRD graphs:** big (720×200 plot), tiled side by side, in Pool and Disks groups. Writes are
+- **RRD graphs:** big (up to a 720×200 plot), two across, in Pool and Disks groups. A script on
+  the health page picks the plot width that fits (`?png=rrd&w=`), down to 480 px before it goes
+  to one a row; rrdtool draws at that width, as scaling the picture would blur its text. Writes are
   positive lines, not mirrored below zero. Bands mark when pool operations ran.
 - **Graph data:** disk graphs come from `iostat -I` counters (no gaps). Pool graphs stay a
   50-second `zpool iostat` sample, because ZFS keeps no running latency totals; the user
