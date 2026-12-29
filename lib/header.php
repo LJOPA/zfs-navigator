@@ -41,7 +41,7 @@ p.note { max-width: 720px; }
 $closed = setting('sidebar') === 'closed';
 $hidden = fn(bool $hide) => $hide ? ' style="display: none"' : ''; ?>
 <div id="fold"><div id="fold-show"<?= $hidden(!$closed) ?>><a href="<?= h(url(array_merge($_GET, ['sidebar' => 'open']))) ?>" onclick="return fold(false)" title="Show the sidebar"><img src="<?= img('show.png') ?>" srcset="<?= img('show-2x.png') ?> 2x" width="24" height="30" border="0" class="nav" alt="&raquo;"></a></div></div>
-<table width="100%" border="0" cellspacing="0" cellpadding="8" bgcolor="#600020" background="<?= img('banner.png') ?>"><tr>
+<table width="100%" border="0" cellspacing="0" cellpadding="8" bgcolor="#001840" background="<?= img('banner.png') ?>"><tr>
 <td height="72" nowrap><font color="#ffffff" size="6" face="Arial Black, Arial, Helvetica"><b><i>ZFS Navigator</i></b></font><br>
 <font color="#ffff00"><b>on <?= h($host) ?></b></font></td>
 </tr></table>

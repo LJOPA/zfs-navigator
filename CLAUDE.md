@@ -107,7 +107,10 @@ Keep these unless the user changes them:
   confused them).
 - **Sidebar and nav:** display settings are radio buttons in the sidebar with no "Show"
   heading. The header's full host name comes from `RRD_DIR/hostname`, written hourly by
-  `collect.php`, so pages never wait on DNS. The banner is at the top, warm (burgundy through orange to gold, as in the CompuServe splash screens), with a strip of the bare grey below it; navigation is address-book index tabs
+  `collect.php`, so pages never wait on DNS. The banner is at the top, in dark to mid blues, with binary
+  digits streaming out of the drawer on intertwined sine waves (`WAVES` in `art/make.py`): every
+  digit sits on a wave, each wave's period grows to the right at its own rate, and the digits
+  thin out to the right by slightly random steps. It has a strip of the bare grey below it; navigation is address-book index tabs
   stacked at the top of the sidebar, full size (as wide as it, 76 px tall), each in its own
   colour: a photo in shades of that colour on the left fading into the plain colour, the whole
   tab a soft CompuServe 3.0 cushion (edges lit top left, shaded bottom right, outer corners

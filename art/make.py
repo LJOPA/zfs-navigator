@@ -552,11 +552,15 @@ def paper():
 
 # ---------------------------------------------------------------- the header picture
 BANNER_H = 88
-# Warm, as in the CompuServe splash screens and the Lotus Notes tabs: burgundy under the title,
-# then brick, orange and gold, settling into olive, which holds to the right edge, however wide.
-STOPS = ((0, '#600020'), (260, '#600020'), (430, '#902018'), (660, '#c86018'), (960, '#e0a830'),
-         (1600, '#506828'), (5120, '#506828'))
-DIGITS = ('#fff8d0', '#ffe070')     # the binary digits' colours by the drawer, then further out
+# Dark to mid blue: navy under the title, brightest where the digits are thickest, settling into
+# a darker blue, which holds to the right edge, however wide.
+STOPS = ((0, '#001840'), (260, '#001840'), (430, '#082860'), (700, '#144488'), (1100, '#2460a8'),
+         (2400, '#103c78'), (5120, '#103c78'))
+# The waves the binary digits ride on: period at the drawer and how much it grows per pixel to the
+# right (each wave its own, so they weave in and out of step), phase (turns), height, colour.
+WAVES = ((210, .10, .00, 1.0, '#ffffff'), (290, .19, .36, .88, '#90ccff'),
+         (170, .30, .62, .95, '#d0e4ff'))
+STREAM = 440                        # where the digits leave the drawer
 
 
 DRAWER = ('cabinet.jpg', (0, 180, 960, 440), 270, 325, .55)     # photo, crop, left, width, gamma
@@ -582,28 +586,37 @@ def digit(p, left, top, ch, colour, height):
                 p.px[y][x] = tuple(round(u + (c - u) * hits / 16) for u, c in zip(under[:3], colour)) + (255,)
 
 
+def wave(x, period, growth, phase, height):
+    """The middle of a digit at x on one of WAVES: a sine whose period is period + growth * s,
+    s pixels from the drawer (so its phase is the integral of 1 / that, a logarithm). All swing
+    little where they leave the files, then open out to the banner's full height."""
+    s = x - STREAM
+    turns = phase + math.log(1 + growth * s / period) / growth
+    opened = 1 - math.exp(-s / 170)
+    return 18 + 26 * opened + (8 + 28 * opened) * height * math.sin(2 * math.pi * turns)
+
+
 def bits(p):
-    """Binary digits streaming out of the drawer's files: small, bright and crowded where they
-    leave it, then growing, spreading out and fading as they drift off to the right."""
+    """Binary digits streaming out of the drawer's files along WAVES: crowded where they leave it,
+    then ever further apart, by slightly random steps, and a little fainter. A digit that would
+    touch another where waves cross is left out, so one wave passes in front."""
     chance = random.Random(11)
-    x = 432.0
-    while x < 1900:
-        t = (x - 432) / 1468
-        middle = 13 + 27 * min(1, t * 3)           # up out of the drawer, then level
-        spread = 6 + 36 * min(1, t * 2.6)
-        height = 5 + 2 * min(1, t / .3)            # 5 pixels tall at the drawer, 7 further out
-        used = []
-        for _ in range(3 if t < .25 else 2 if t < .5 else 1):
-            y = int(min(p.h - 9, max(2, middle + chance.uniform(-spread, spread))))
-            if any(abs(y - other) < 11 for other in used):
-                continue
-            used.append(y)
-            left = int(x + chance.uniform(0, 5))
-            bright = base.rgb(DIGITS[0] if t < .2 else DIGITS[1])
-            under = p.px[y + 3][left][:3]
-            colour = '#%02x%02x%02x' % tuple(round(b + (u - b) * min(.85, t * 1.1)) for b, u in zip(bright, under))
-            digit(p, left, y, chance.choice('01'), colour, height)
-        x += 7 + 55 * t
+    placed = []
+    for period, growth, phase, height, colour in WAVES:
+        x = STREAM + chance.uniform(0, 8)
+        while x < p.w:
+            s = x - STREAM
+            y = wave(x, period, growth, phase, height)
+            size = 6 + 2 * min(1, s / 300)
+            if all(abs(x - i) > 5.8 or abs(y - j) > 8.5 for i, j in placed):
+                placed.append((x, y))
+                left, top = x - size * 5 / 14, y - size / 2
+                under = p.px[int(y)][int(x)][:3]
+                shade = blend(min(.5, s / 5000), colour, '#%02x%02x%02x' % tuple(under))
+                digit(p, left, top, chance.choice('01'), shade, size)
+            # the step is measured along the wave, so steep stretches are no thinner than flat ones
+            slope = wave(x + 1, period, growth, phase, height) - y
+            x += (7.5 + s / 140) * chance.uniform(.85, 1.2) / math.hypot(1, slope)
 
 
 def blend(t, a, b):
@@ -612,8 +625,8 @@ def blend(t, a, b):
 
 
 def banner():
-    """A 5120x88 header: burgundy for the title, then a smooth gradient with an open filing drawer
-    worked into it and binary digits streaming out of the files."""
+    """A 5120x88 header: navy for the title, then a smooth blue gradient with an open filing drawer
+    worked into it and binary digits streaming out of the files on intertwined waves."""
     w, h = 5120, BANNER_H
     p = base.Pic(w, h, STOPS[0][1])
     for (x0, c0), (x1, c1) in zip(STOPS, STOPS[1:]):
