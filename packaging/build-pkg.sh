@@ -11,6 +11,8 @@
 #
 # Environment:
 #   PHP_VERSION  PHP to depend on, as "84" (default: the build host's `php`)
+#   PKG_VERSION  the package's version (default: what packaging/version.sh prints). Set it when
+#                building from a copy without .git, where a pre-release can't be told apart
 #   OUTDIR       where the .pkg goes (default: dist/)
 #
 # Every PHP file is lint-checked first. `pkg create` only exists on FreeBSD: elsewhere the
@@ -33,6 +35,12 @@ OUTDIR=${OUTDIR:-$TOP/dist}
 case "$VERSION" in
     0.*) ;;
     *) echo "error: VERSION is $VERSION; versions stay below 1.0 (see CLAUDE.md)" >&2; exit 1 ;;
+esac
+RELEASE=$VERSION
+VERSION=${PKG_VERSION:-$("$TOP/packaging/version.sh")}
+case "$VERSION" in
+    "$RELEASE"|"$RELEASE".pre.*) ;;
+    *) echo "error: PKG_VERSION is $VERSION, but VERSION is $RELEASE" >&2; exit 1 ;;
 esac
 
 ON_FREEBSD=no

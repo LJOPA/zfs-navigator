@@ -89,7 +89,9 @@ service lighttpd restart
 in `lighttpd.conf` works too.) The app is then at `http://HOST/zfs/`. Links from older
 versions (`?ds=`, `?pool=`, `?health=`, `?schedule`) redirect to the matching page.
 
-Versions stay below 1.0 for now; `VERSION` holds the current one.
+Versions stay below 1.0 for now; `VERSION` holds the current one. From 0.4 on, a package built from
+any branch but `main` is a pre-release, with the commit it was built from in its version, as in
+`0.4.0.pre.25e0fdd`. `pkg` counts it as older than `0.4.0`, so the release upgrades it.
 
 There is **no authentication**. The page shows device serials and dataset names. Put it behind
 lighttpd auth or a firewall if the network isn't trusted.
