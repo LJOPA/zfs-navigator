@@ -218,6 +218,7 @@ function devicesImage(array $L) {
 
 // The page side: the <img> (?png=devices, a new URL each minute), its image map and the key.
 function devicesDiagram(string $pool, array $m): string {
+    global $BASE;
     $L = devicesLayout($pool, $m);
     $areas = '';
     foreach ($L['frames'] as $f) {
@@ -228,7 +229,7 @@ function devicesDiagram(string $pool, array $m): string {
         }
         $areas .= '<area shape="rect" coords="' . "{$f['x']},{$f['y']}," . ($f['x'] + $f['w']) . ',' . ($f['y'] + $f['h']) . '" nohref title="' . h($f['title']) . '" alt="' . h($f['title']) . "\">\n";
     }
-    $src = h(pageUrl('./', ['png' => 'devices', 'pool' => $pool, 't' => intdiv(time(), 60)]));
+    $src = h(pageUrl('./', ['png' => 'devices', 'pool' => $pool, 'u' => $BASE, 't' => intdiv(time(), 60)]));
     return "<img src=\"$src\" width=\"{$L['w']}\" height=\"{$L['h']}\" border=\"0\" usemap=\"#devices\" alt=\"Devices of " . h($pool) . "\">\n"
          . "<map name=\"devices\">\n$areas</map>\n";
 }

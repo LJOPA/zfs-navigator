@@ -9,6 +9,7 @@ require __DIR__ . '/lib/data.php';
 
 // The health page body.
 function healthPage(string $pool): string {
+    global $BASE;
     $m = poolModel($pool);
     if (!$m) return '<p>Could not read the status of ' . h($pool) . '.</p>';
     ['st' => $st, 'groups' => $groups] = $m;
@@ -135,7 +136,8 @@ window.onresize = function () {
 <?= subHead($heading) ?>
 <?= $summary ?>
 <?php foreach ($ok as $g):
-        $src = h(pageUrl('./', ['png' => 'rrd', 'pool' => $pool, 'g' => $g, 'r' => $range, 't' => intdiv(time(), 60)])); ?>
+        // u: unread, but browsers keep pictures for a minute, and changing the units must get new ones
+        $src = h(pageUrl('./', ['png' => 'rrd', 'pool' => $pool, 'g' => $g, 'r' => $range, 'u' => $BASE, 't' => intdiv(time(), 60)])); ?>
 <script type="text/javascript">chart('<?= $src ?>', '<?= h(GRAPHS[$g]) ?>');</script>
 <noscript><img src="<?= $src ?>" alt="<?= h(GRAPHS[$g]) ?>" align="top" hspace="4" vspace="4"></noscript>
 <?php endforeach; ?>

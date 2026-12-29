@@ -105,6 +105,8 @@ function graphArgs(string $pool, string $g, int $secs, array $leaves, int $plot 
     global $BASE;
     $esc = fn(string $s) => str_replace(':', '\:', $s);
     $B = $BASE === 1024 ? 'iB' : 'B';                 // rrdtool's prefix (k, M, G…) + this
+    // The axis itself can only say "7 T", so its title names the units.
+    $axis = fn(string $what) => $what . ($BASE === 1024 ? ' (KiB, MiB, GiB)' : ' (kB, MB, GB)');
     $args = ['graph', '-', '--imgformat', 'PNG', '--start', "-$secs", '--end', 'now', '--width', (string)$plot, '--height', '200',
              '--title', $esc(GRAPHS[$g] . (isset(DISK_GRAPHS[$g]) ? ', per disk' : (isset((ARC_GRAPHS + L2_GRAPHS)[$g]) ? '' : " of $pool"))), '--base', (string)$BASE,
              '--color', 'BACK#C0C0C0', '--color', 'CANVAS#FFFFFF', '--color', 'SHADEA#FFFFFF', '--color', 'SHADEB#808080',
@@ -132,9 +134,9 @@ function graphArgs(string $pool, string $g, int $secs, array $leaves, int $plot 
         if (!is_file($poolFile)) return null;
         return array_merge($args, match ($g) {
             // --alt-autoscale-max: the axis ends just above the pool's size, not at the next round number
-            'space' => ["DEF:a=$f:alloc:AVERAGE", "DEF:fr=$f:free:AVERAGE", '--lower-limit', '0', '--alt-autoscale-max', '--vertical-label', 'bytes',
+            'space' => ["DEF:a=$f:alloc:AVERAGE", "DEF:fr=$f:free:AVERAGE", '--lower-limit', '0', '--alt-autoscale-max', '--vertical-label', $axis('bytes'),
                         'AREA:a#000080:Allocated', ...$line('a', '', '', "%6.2lf %s$B"), 'STACK:fr#E0E0D080:Free     ', ...$line('fr', '', '', "%6.2lf %s$B")],
-            'bw'  => $readWrite('rbw', 'wbw', 'bytes/s', "%6.1lf %s$B/s"),
+            'bw'  => $readWrite('rbw', 'wbw', $axis('bytes/s'), "%6.1lf %s$B/s"),
             'ops' => array_merge($readWrite('rops', 'wops', 'ops/s', '%6.0lf %s'), ['--base', '1000']),
             'lat' => [...latencyDefs($poolFile, 'r'), ...latencyDefs($poolFile, 'w'), '--lower-limit', '0', '--vertical-label', 'ms', '--base', '1000',
                       'LINE1:r#C00000:Read ', ...$line('r', '', '', '%6.1lf ms'), 'LINE1:w#0000C0:Write', ...$line('w', '', '', '%6.1lf ms')],
@@ -150,7 +152,7 @@ function graphArgs(string $pool, string $g, int $secs, array $leaves, int $plot 
         $ops = '%6.1lf %s';
         return array_merge($args, ['--lower-limit', '0'], match ($g) {
             'arcsize' => [...$def('size', 'data', 'meta', 'target', 'max', 'ram'), 'CDEF:other=size,data,-,meta,-,0,MAX',
-                          '--alt-autoscale-max', '--vertical-label', 'bytes',
+                          '--alt-autoscale-max', '--vertical-label', $axis('bytes'),
                           'AREA:data#000080:Data    ', ...$line('data', '', '', $bytes),
                           'STACK:meta#4090D0:Metadata', ...$line('meta', '', '', $bytes),
                           'STACK:other#B0D0E8:Other   ', ...$line('other', '', '', $bytes),
@@ -172,7 +174,7 @@ function graphArgs(string $pool, string $g, int $secs, array $leaves, int $plot 
                           'LINE1:ddmiss#0000C0:Data    ', ...$line('ddmiss', '', '', $ops),
                           'LINE1:dmmiss#00A000:Metadata', ...$line('dmmiss', '', '', $ops),
                           'LINE1:pf#FF8000:Prefetch', ...$line('pf', '', '', $ops)],
-            'l2size' => [...$def('l2size', 'l2asize'), '--vertical-label', 'bytes',
+            'l2size' => [...$def('l2size', 'l2asize'), '--vertical-label', $axis('bytes'),
                          'AREA:l2asize#4090D0:On the device', ...$line('l2asize', '', '', $bytes),
                          'LINE1:l2size#000080:Uncompressed ', ...$line('l2size', '', '', $bytes)],
             'l2rate' => [...$def('l2hit', 'l2miss'), 'CDEF:all=l2hit,l2miss,+', 'CDEF:rate=all,0,GT,l2hit,all,/,100,*,UNKN,IF',
@@ -181,7 +183,7 @@ function graphArgs(string $pool, string $g, int $secs, array $leaves, int $plot 
             'l2req' => [...$def('l2hit', 'l2miss'), '--base', '1000', '--vertical-label', 'requests/s',
                         'AREA:l2hit#80C880:Hits  ', ...$line('l2hit', '', '', $ops),
                         'STACK:l2miss#C00000:Misses', ...$line('l2miss', '', '', $ops)],
-            'l2bw' => [...$def('l2rd', 'l2wr'), '--vertical-label', 'bytes/s',
+            'l2bw' => [...$def('l2rd', 'l2wr'), '--vertical-label', $axis('bytes/s'),
                        'LINE1:l2rd#00A000:Read ', ...$line('l2rd', '', '', "%6.1lf %s$B/s"),
                        'LINE1:l2wr#0000C0:Write', ...$line('l2wr', '', '', "%6.1lf %s$B/s")],
         });
@@ -189,7 +191,7 @@ function graphArgs(string $pool, string $g, int $secs, array $leaves, int $plot 
     // Disks: rates from the DERIVE totals. Busy is busy ms per second / 10; latency is service
     // ms per request, over reads and writes together (iostat -I has no split).
     if (!isset(DISK_GRAPHS[$g])) return null;
-    $out = ['--lower-limit', '0', '--vertical-label', ['dbusy' => '%', 'dbw' => 'bytes/s', 'dops' => 'ops/s', 'dlat' => 'ms'][$g]];
+    $out = ['--lower-limit', '0', '--vertical-label', ['dbusy' => '%', 'dbw' => $axis('bytes/s'), 'dops' => 'ops/s', 'dlat' => 'ms'][$g]];
     if ($g === 'dbusy') array_push($out, '--upper-limit', '100', '--rigid');
     if ($g !== 'dbw') array_push($out, '--base', '1000');
     $fmt = ['dbusy' => '%5.1lf%%', 'dbw' => "%6.1lf %s$B/s", 'dops' => '%6.0lf', 'dlat' => '%6.1lf ms'][$g];
