@@ -111,8 +111,8 @@ window.onresize = function () {
            from disk, and one in flight was already on its way from disk. A gap in the hit rate is a time with no requests.
            Prefetch misses are blocks ZFS read ahead because it expected them to be wanted, so they aren\'t a bad sign.
            ZFS moves the target below the maximum when other programs need the memory.
-           The Size bar stands for all of the system\'s RAM, in the same colours as the size graph; grey is the room the ARC may still
-           grow into. Other is the ARC\'s own bookkeeping, such as headers and its records of files.
+           The Size bar stands for all of the system\'s RAM, in the same colours as the size graph; dark grey is the room the ARC may still
+           grow into, light grey the rest of the RAM. Other is the ARC\'s own bookkeeping, such as headers and its records of files.
            The Breakdown bar stands for the ARC alone, in the parts htop shows. Most frequently used (its MFU) is blocks asked for
            more than once, most recently used (MRU) those asked for once lately. Anonymous (Anon) is blocks not yet tied to a place
            on disk, mostly new data waiting to be written. Those three are the data and metadata. Headers (Hdr) are the index of what

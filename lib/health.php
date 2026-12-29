@@ -160,14 +160,6 @@ function drawDisk($im, int $x0, int $y0, int $hp, int $fill, string $look): void
     }
 }
 
-// A plain meter (no warning colours: a busy disk isn't a problem).
-function meter(float $frac, string $col = '#000080', int $w = 60): string {
-    $pct = (int)max(0, min(100, round(100 * $frac)));
-    $fill = $pct > 0 ? "<td width=\"$pct%\" bgcolor=\"$col\"><img width=\"1\" height=\"8\" alt=\"\"></td>" : '';
-    $rest = $pct < 100 ? '<td bgcolor="#ffffff"><img width="1" height="8" alt=""></td>' : '';
-    return barFrame($fill . $rest, $w);
-}
-
 function rate($b): string { return is_numeric($b) ? size($b) . '/s' : '-'; }
 function hms(float $s): string {
     $s = (int)max(0, round($s));
@@ -245,8 +237,5 @@ function poolOperations(array $st): array {
 
 // A progress bar: done (dark) over scanned-but-not-yet-verified (light), with the % beside it.
 function progress(float $done, ?float $seen = null): string {
-    $d = (int)round(1000 * max(0, min(1, $done)));
-    $s = (int)round(1000 * max(0, min(1, $seen ?? $done))) - $d;
-    $cell = fn(int $w, string $c) => $w > 0 ? "<td width=\"" . ($w / 10) . "%\" bgcolor=\"$c\"><img width=\"1\" height=\"14\" alt=\"\"></td>" : '';
-    return barFrame($cell($d, '#000080') . $cell(max(0, $s), '#8080c0') . $cell(1000 - $d - max(0, $s), '#ffffff'), 400) . ' <tt>' . number_format(100 * $done, 2) . '%</tt>';
+    return flatBar([[$done, '#000080'], [($seen ?? $done) - $done, '#8080c0']], 400) . ' <tt>' . number_format(100 * $done, 2) . '%</tt>';
 }

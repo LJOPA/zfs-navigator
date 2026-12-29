@@ -81,8 +81,8 @@ Check visual changes in the browser too, since the pictures are what matter.
   `run()`/`rows()`, which escape every argument (plus reads of `geom`, `iostat` and `sysctl`). Never anything that changes a pool.
 - **90s HTML:**
   - **Markup:** layout with tables and attributes (`bgcolor`, `border`, `<font>`, `<tt>`,
-    `<small>`). Bars are tables, with an outer one-cell table for the outline (`barFrame()`)
-    so there's no divider inside.
+    `<small>`). Bars are flat one-row tables without a border (`flatBar()`):
+    the empty part is the headings' warm grey (`BAR_EMPTY`), so their full length shows on any row.
   - **Data tables:** the same idea: `TABLE` … `TABLE_END` wraps a borderless table in a one-cell
     outline, with a warm grey (`#d4d0c8`) header row and body rows striped by `bgcolor` via `shade($i)`
     (`#ffffff` / `#e0ffff`). The sort/filter script re-stripes the visible rows (`stripe()`).

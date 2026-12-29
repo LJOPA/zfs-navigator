@@ -38,21 +38,13 @@ function summaryTable(array $rows): string {
     return $html . TABLE_END . '<br>';
 }
 
-// A bar standing for $total, with a cell for each [label, bytes, colour] of $parts and the rest white,
-// and under it a key, $across parts to a line: a swatch, label and size for each.
+// A bar standing for $total, with a cell for each [label, bytes, colour] of $parts, and under it a key,
+// $across parts to a line: a swatch, label and size for each.
 function partsBar(array $parts, float $total, int $across = 4): string {
-    $cells = '';
     $key = [];
-    $left = 1000;                                  // tenths of a percent
-    $cell = fn(int $w, string $c) => $w > 0 ? '<td width="' . ($w / 10) . "%\" bgcolor=\"$c\"><img width=\"1\" height=\"14\" alt=\"\"></td>" : '';
-    foreach ($parts as [$label, $bytes, $colour]) {
-        $w = min($left, (int)round(1000 * max(0, $bytes) / $total));
-        $left -= $w;
-        $cells .= $cell($w, $colour);
-        $key[] = '<td>' . barFrame("<td bgcolor=\"$colour\"><img width=\"10\" height=\"10\" alt=\"\"></td>", 12) . '</td>'
-              . "<td nowrap>$label " . size($bytes) . '&nbsp;&nbsp;</td>';
-    }
-    return barFrame($cells . $cell($left, '#ffffff'), 480)
+    foreach ($parts as [$label, $bytes, $colour])
+        $key[] = '<td>' . flatBar([[1, $colour]], 12) . "</td><td nowrap>$label " . size($bytes) . '&nbsp;&nbsp;</td>';
+    return flatBar(array_map(fn($p) => [$p[1] / $total, $p[2]], $parts), 480)
          . "<table border=\"0\" cellspacing=\"0\" cellpadding=\"2\"><tr>"
          . implode('</tr><tr>', array_map('implode', array_chunk($key, $across))) . '</tr></table>';
 }
@@ -67,15 +59,15 @@ function arcSummary(): string {
     $rows = [
         // The bar is all of the RAM. Its colours are the ARC size graph's (graphArgs()).
         'Size' => partsBar([['Data', $data, '#000080'], ['Metadata', $meta, '#4090D0'], ['Other', max(0, $st['size'] - $data - $meta), '#B0D0E8'],
-                            ['Room to grow', max(0, $st['c_max'] - $st['size']), '#d4d0c8']], $ram)
+                            ['Room to grow', max(0, $st['c_max'] - $st['size']), '#908c80']], $ram)
                 . size($st['size']) . ' of at most ' . size($st['c_max']) . '; target now ' . size($st['c']),
         'System RAM' => size($ram) . ', ' . number_format(100 * $st['size'] / $ram, 1) . '% of it used by the ARC',
     ];
     // This bar is all of the ARC, not the RAM, or the headers would hardly show. The parts are the ones htop shows (MFU, MRU,
-    // Anon, Hdr, Oth). What they leave out stays white: a few KiB of waste, and the L2ARC's headers, which have their own row.
+    // Anon, Hdr, Oth). What they leave out stays empty: a few KiB of waste, and the L2ARC's headers, which have their own row.
     if (isset($st['mfu_size'], $st['mru_size'], $st['anon_size'], $st['hdr_size'], $st['other_size']) && $st['size'] > 0)
         $rows['Breakdown'] = partsBar([['Most frequently used', $st['mfu_size'], '#006060'], ['Most recently used', $st['mru_size'], '#60B0A8'],
-            ['Anonymous', $st['anon_size'], '#D09030'], ['Headers', $st['hdr_size'], '#800080'], ['Other', $st['other_size'], '#D0E8E0']], $st['size'], 3);
+            ['Anonymous', $st['anon_size'], '#D09030'], ['Headers', $st['hdr_size'], '#800080'], ['Other', $st['other_size'], '#A8D4C8']], $st['size'], 3);
     if (($st['compressed_size'] ?? 0) > 0 && isset($st['uncompressed_size']))
         $rows['Compression'] = size($st['uncompressed_size']) . ' of blocks kept in ' . size($st['compressed_size'])
                              . ' (' . number_format($st['uncompressed_size'] / $st['compressed_size'], 2) . '&times;)';

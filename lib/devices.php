@@ -207,9 +207,8 @@ function devicesImage(array $L) {
             if ($c['busy'] === null) { $text([['busy -', 2, '#404040', false]], $ccx, $y); continue; }
             $label = $c['busy'] . '%';
             $bx = $ccx - intdiv(60 + 4 + strlen($label) * 6, 2);
-            imagefilledrectangle($im, $bx, $y, $bx + 59, $y + 8, $col('#ffffff'));
+            imagefilledrectangle($im, $bx, $y, $bx + 59, $y + 8, $col(BAR_EMPTY));
             if ($c['busy'] > 0) imagefilledrectangle($im, $bx, $y, $bx + (int)round(59 * min(100, $c['busy']) / 100), $y + 8, $col('#000080'));
-            imagerectangle($im, $bx, $y, $bx + 59, $y + 8, $black);
             imagestring($im, 2, $bx + 64, $y - 3, $label, $black);
         }
     }

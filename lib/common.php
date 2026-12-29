@@ -79,20 +79,26 @@ function weight(float $bytes): float {
     return setting('scale') === 'log' ? log10(1 + $bytes / 1024) : $bytes;
 }
 
-// A bar's cells inside one outline: an outer one-cell table draws the border, the inner borderless
-// table holds the cells, so there's no divider where the fill meets the rest.
-function barFrame(string $cells, int $width): string {
-    return "<table width=\"$width\" border=\"1\" cellspacing=\"0\" cellpadding=\"0\"><tr><td>"
-         . "<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\"><tr>$cells</tr></table></td></tr></table>";
+// The empty part of a bar: the warm grey of the table headings. Bars have no outline, so this is what
+// shows their full length, on white and striped rows alike.
+const BAR_EMPTY = '#d4d0c8';
+
+// A flat bar $width pixels wide and a line of text high, without a border: a one-row table with a cell for each [share (0 to 1),
+// colour] of $parts, and BAR_EMPTY for what they leave. Anything from 0.05% up shows as at least a pixel.
+function flatBar(array $parts, int $width): string {
+    $cells = '';
+    $left = 1000;                                  // tenths of a percent
+    $cell = fn(int $w, string $c) => $w > 0 ? '<td width="' . ($w / 10) . "%\" bgcolor=\"$c\"><img width=\"1\" height=\"15\" align=\"top\" alt=\"\"></td>" : '';
+    foreach ($parts as [$share, $colour]) {
+        $w = min($left, (int)round(1000 * max(0, $share)));
+        $left -= $w;
+        $cells .= $cell($w, $colour);
+    }
+    return "<table width=\"$width\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\"><tr>" . $cells . $cell($left, BAR_EMPTY) . '</tr></table>';
 }
 
-// A 90s bar graph of $used out of $total: a two-cell table whose filled cell's width is
-// the share. Its colour goes by the real share: yellow from 80%, red from 90%. $w pixels wide.
+// A 90s bar graph of $used out of $total. Its colour goes by the share: yellow from 80%, red from 90%. $w pixels wide.
 function bar(float $used, float $total, int $w = 120): string {
-    $real = $total > 0 ? 100 * $used / $total : 0;
-    $pct = (int)max(0, min(100, round($real)));
-    $col = $real >= 90 ? '#ff0000' : ($real >= 80 ? '#ffcc00' : '#000080');
-    $fill = $pct > 0 ? "<td width=\"$pct%\" bgcolor=\"$col\">&nbsp;</td>" : '';
-    $rest = $pct < 100 ? '<td bgcolor="#ffffff">&nbsp;</td>' : '';
-    return barFrame($fill . $rest, $w);
+    $share = $total > 0 ? $used / $total : 0;
+    return flatBar([[$share, $share >= 0.9 ? '#ff0000' : ($share >= 0.8 ? '#ffcc00' : '#000080')]], $w);
 }

@@ -8,7 +8,7 @@ function td($shown, $key = null, string $align = ''): string {
     return '<td' . $k . ($align ? " align=\"$align\"" : '') . ' nowrap>' . $shown . '</td>';
 }
 
-// Data tables: one outline (an outer one-cell table, as in barFrame()), no lines between
+// Data tables: one outline (an outer one-cell table), no lines between
 // cells, a warm grey header row and rows striped with shade(). Open with TABLE plus any attributes
 // and '>', close with TABLE_END. The sort/filter script re-stripes rows after it moves them.
 const TABLE = '<table border="1" cellspacing="0" cellpadding="0"><tr><td>'
