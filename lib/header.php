@@ -24,11 +24,14 @@ img.nav { display: block; }
 #side, #strip { height: calc(100vh - 114px); background-position: right top; background-image: image-set("<?= img('edge.png') ?>" 1x, "<?= img('edge-2x.png') ?>" 2x); }
 #settings-side { background-image: image-set("<?= img('settings-side.png') ?>" 1x, "<?= img('settings-side-2x.png') ?>" 2x); }
 #settings { position: sticky; top: calc(100vh - 304px); }
+#band, #page { border: solid #201010; border-width: 1px 0; }
+#band { background-repeat: repeat-y, repeat; }
+#page { border-right-width: 1px; border-radius: 0 14px 14px 0; background-position: -32px 0; }
 table.bar { margin: 20px 0 10px; }
 p.note { max-width: 720px; }
 </style>
 </head>
-<body bgcolor="#cccccc" background="<?= img('paper.png') ?>" text="#000000" link="#0000ee" vlink="#551a8b">
+<body bgcolor="#808080" text="#000000" link="#0000ee" vlink="#551a8b">
 <?php // Both states are on the page, one of them hidden: the links reload it with ?sidebar=,
 // but where JavaScript runs, fold() (footer.php) swaps them in place and sets the cookie itself.
 // "Hide" is a tab of its own below the settings; with the sidebar hidden it shrinks to a small
@@ -51,7 +54,7 @@ $hidden = fn(bool $hide) => $hide ? ' style="display: none"' : ''; ?>
 // drawn on it (art/make.py), as wide as the sidebar. The open one (the current page; the
 // dataset and pool pages count as Pools & Datasets) is pressed in, and a strip of its colour
 // (img/NAME-band.png) fades out rightwards down the page's edge. The edge itself runs on down
-// the paper above and below the tabs (img/edge.png).
+// the bare grey above and below the tabs (img/edge.png).
 $nav = ['home' => ['platter', 'Pools &amp; Datasets', './', '']];
 foreach ($poolNames as $pn)                    // with several pools, each button says which
     $nav["health:$pn"] = ['dashboard', 'Performance &amp; Health' . (count($poolNames) > 1 ? ': ' . h($pn) : ''),
@@ -62,7 +65,7 @@ $band = isset($nav[$here]) ? $nav[$here][0] : '';  // no tab open (a missing pag
 // The other tabs run under the page: their right ends tuck beneath its edge. The ones just
 // above and below the open tab (with no caption between) have its curve cut across their
 // corner, in its colour; above the first tab and below the last there is
-// room for the curve on the paper (-head, -foot).
+// room for the curve on the bare grey (-head, -foot).
 $keys = array_keys($nav);
 $at = array_search($here, $keys, true);
 $next = [];
@@ -112,5 +115,8 @@ foreach ($nav as $v => [$pic, $label, $href, $caption]):
   <tr><td height="16"></td></tr>
 </table></div>
 </td>
-<td width="32"<?= $band !== '' ? " background=\"" . img("$band-band.png") . "\"" : '' ?>><table width="32" border="0" cellspacing="0" cellpadding="0"><tr><td></td></tr></table></td>
-<td valign="top"><table width="100%" border="0" cellspacing="0" cellpadding="10"><tr><td>
+<?php // The page: a sheet of paper from the sidebar's edge rightwards, outlined, its right-hand corners
+// rounded. It is two cells, the open tab's strip of colour (over the same paper) and the content,
+// whose paper starts 32 px in so that the two join. ?>
+<td id="band" width="32" background="<?= img('paper.png') ?>"<?php if ($band !== ''): ?> style="background-image: url(<?= img("$band-band.png") ?>), url(<?= img('paper.png') ?>)"<?php endif; ?>><table width="32" border="0" cellspacing="0" cellpadding="0"><tr><td></td></tr></table></td>
+<td id="page" valign="top" background="<?= img('paper.png') ?>"><table width="100%" border="0" cellspacing="0" cellpadding="10"><tr><td>

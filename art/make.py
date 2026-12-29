@@ -475,8 +475,8 @@ def shadow(d):
 
 
 def edge_tile(s=1):
-    """The page's edge down the bare paper around the tabs: its dark line, with its shadow on the
-    paper, transparent elsewhere (a tile repeated down the sidebar)."""
+    """The page's edge down the bare grey around the tabs: its dark line, with its shadow on the
+    grey, transparent elsewhere (a tile repeated down the sidebar)."""
     p = base.Pic(BUTTON_W * s, 4 * s)
     for i in range(BUTTON_W * s):
         d = BUTTON_W - 1 - (i + .5) / s              # how far short of the page's edge
@@ -485,12 +485,12 @@ def edge_tile(s=1):
     return p
 
 
-ROOM = 16         # paper above the first tab and below the last: RADIUS + SHADOW_W, for the curve
+ROOM = 16         # bare grey above the first tab and below the last: RADIUS + SHADOW_W, for the curve
                   # and all of its shadow
 
 
 def curve(tint, s=1, above=False):
-    """What shows on the paper just below the last tab when it is open, or above the first: its
+    """What shows on the grey just below the last tab when it is open, or above the first: its
     curve out into the strip, and its shadow. It lies over edge_tile(), so it adds only the shadow missing there."""
     p = base.Pic(BUTTON_W * s, ROOM * s)
     page = Page(ROOM if above else -BUTTON_H)
@@ -653,7 +653,7 @@ HIDE_H, SHOW_W = 30, 24      # the Hide tab below it (pressed in: the sidebar is
 def tabs():
     """Every tab picture: each tab open (-on), under the page (plain), and just above or
     below each open tab (-above-OPEN, -below-OPEN), at 1x and 2x; the settings' tab's slices,
-    the strips, and the page's edge on the paper around the tabs."""
+    the strips, and the page's edge on the grey around the tabs."""
     tints = [(name, tint) for name, _, _, _, tint, _ in BUTTONS]
     for name, text, source, box, tint, gamma in BUTTONS:
         for s, suffix in ((1, ''), (2, '-2x')):        # and twice the size, for sharp screens

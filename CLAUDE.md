@@ -77,7 +77,7 @@ Check visual changes in the browser too, since the pictures are what matter.
     the font rule (`<font face>` doesn't reach into table cells), the sort cursor, the nav
     tabs, the pinned » link and settings tab (with the sidebar's least height), the sharp
     copies of the sidebar's backgrounds, the section bars' margins (`table.bar`, so the space around a
-    bar is the same whatever is next to it) and the width of notes (`p.note`, 720px).
+    bar is the same whatever is next to it), the page's outline, rounded corners and paper (`#band`, `#page`) and the width of notes (`p.note`, 720px).
   - **Text:** body text is 13px. Explanatory notes go through `note()` at full size, not
     `<small>`, and headings inside a section through `subHead()`.
   - **JavaScript:** ES3 / DOM level 1 only. No arrow functions, `let`/`const`, `forEach`,
@@ -107,7 +107,7 @@ Keep these unless the user changes them:
   confused them).
 - **Sidebar and nav:** display settings are radio buttons in the sidebar with no "Show"
   heading. The header's full host name comes from `RRD_DIR/hostname`, written hourly by
-  `collect.php`, so pages never wait on DNS. The banner is at the top, warm (burgundy through orange to gold, as in the CompuServe splash screens), with a strip of paper below it; navigation is address-book index tabs
+  `collect.php`, so pages never wait on DNS. The banner is at the top, warm (burgundy through orange to gold, as in the CompuServe splash screens), with a strip of the bare grey below it; navigation is address-book index tabs
   stacked at the top of the sidebar, full size (as wide as it, 76 px tall), each in its own
   colour: a photo in shades of that colour on the left fading into the plain colour, the whole
   tab a soft CompuServe 3.0 cushion (edges lit top left, shaded bottom right, outer corners
@@ -115,7 +115,7 @@ Keep these unless the user changes them:
   The open tab (the current page; dataset and pool pages count as Pools & Datasets) is pressed
   in with a yellow name; its right side is open, flattening to the plain colour, running on
   into a strip of its colour that eases out rightwards down the page's edge. Its top and
-  bottom edges curve outward into the strip; 16 px of paper above the first tab and below the last
+  bottom edges curve outward into the strip; 16 px of grey above the first tab and below the last
   leave room for that (`img/platter-head.png`, `img/clock-foot.png`), and the same is left below
   the Hide tab. The
   other tabs run under the page: its edge is a dark line over their right ends with a shadow
@@ -127,15 +127,17 @@ Keep these unless the user changes them:
   less 296 px, the height of it, the Hide tab and the room below, and the 8 px margin, so
   change it if theirs does), but in a
   window too short for both it starts below the tabs rather than cover them. Between them the
-  page's edge and its shadow run down the bare paper (`img/edge.png`). Directly below the settings, « Hide is
+  page's edge and its shadow run down the bare grey (`img/edge.png`). Directly below the settings, « Hide is
   a grey tab of its own with plain burgundy lettering, pressed in while the sidebar is open
   (`img/hide.png`); it folds the whole sidebar away in place, no reload, and shrinks to a small
   raised » tab (`img/show.png`) in the same corner of the window, which brings it back. The page's
   edge and the open tab's colour strip stay when the sidebar is hidden (`#strip` in
-  `lib/header.php` is the narrow column left of them). The sidebar has no colour of its own: the paper
-  shows through. Headings there are burgundy, labels black. The health page's is **Performance & Health** (also
+  `lib/header.php` is the narrow column left of them). The sidebar has no colour of its own: the grey
+  behind the page shows through. Headings there are burgundy, labels black. The health page's is **Performance & Health** (also
   its heading).
-- **Background:** grey mottled paper. Pictures the app draws have transparent backgrounds so it
+- **Background:** grey mottled paper behind the content only, as a sheet with a dark outline and
+  rounded right-hand corners (`#band` and `#page` in `lib/header.php`: the open tab's strip and the
+  content, one sheet in two cells); plain darker grey (`#808080`) behind everything else. Pictures the app draws have transparent backgrounds so it
   shows through, except the RRD graphs, which keep their plain grey (`BACK#C0C0C0`).
 - **Artwork:** small icons are KDE 1's only (hand-drawn ones stood out); photos are public domain
   or CC0, except the Performance & Health and Snapshot schedule tabs' (CC BY-SA, the user's
