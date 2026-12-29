@@ -21,6 +21,7 @@ body, td, th { font-family: "MS Sans Serif", "Microsoft Sans Serif", Geneva, Ari
 th[data-sort] { cursor: pointer; }
 img.nav { display: block; }
 #fold { position: fixed; left: 8px; bottom: 24px; }
+#banner { background-image: image-set("<?= img('banner.png') ?>" 1x, "<?= img('banner-2x.png') ?>" 2x); }
 #side, #strip { height: calc(100vh - 114px); background-position: right top; background-image: image-set("<?= img('edge.png') ?>" 1x, "<?= img('edge-2x.png') ?>" 2x); }
 #settings-side { background-image: image-set("<?= img('settings-side.png') ?>" 1x, "<?= img('settings-side-2x.png') ?>" 2x); }
 #settings { position: sticky; top: calc(100vh - 304px); }
@@ -41,7 +42,7 @@ p.note { max-width: 720px; }
 $closed = setting('sidebar') === 'closed';
 $hidden = fn(bool $hide) => $hide ? ' style="display: none"' : ''; ?>
 <div id="fold"><div id="fold-show"<?= $hidden(!$closed) ?>><a href="<?= h(url(array_merge($_GET, ['sidebar' => 'open']))) ?>" onclick="return fold(false)" title="Show the sidebar"><img src="<?= img('show.png') ?>" srcset="<?= img('show-2x.png') ?> 2x" width="24" height="30" border="0" class="nav" alt="&raquo;"></a></div></div>
-<table width="100%" border="0" cellspacing="0" cellpadding="8" bgcolor="#001840" background="<?= img('banner.png') ?>"><tr>
+<table id="banner" width="100%" border="0" cellspacing="0" cellpadding="8" bgcolor="#001840" background="<?= img('banner.png') ?>"><tr>
 <td height="72" nowrap><font color="#ffffff" size="6" face="Arial Black, Arial, Helvetica"><b><i>ZFS Navigator</i></b></font><br>
 <font color="#ffff00"><b>on <?= h($host) ?></b></font></td>
 </tr></table>

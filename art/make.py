@@ -560,11 +560,13 @@ STOPS = ((0, '#001840'), (260, '#001840'), (430, '#082860'), (700, '#144488'), (
 # right (each wave its own, so they weave in and out of step), phase (turns), height, where it
 # starts to drift out of the banner (pixels from the drawer; None: it stays) and which way (-1 up,
 # 1 down), and its colour. The phases were picked to leave few digits out where waves cross.
-WAVES = ((210, .10, .00, 1.0, None, 0, '#ffffff'), (270, .22, .55, .88, None, 0, '#90ccff'),
-         (180, .29, .44, .95, None, 0, '#d0e4ff'),
-         (260, .16, .04, .90, 700, -1, '#78b8f0'), (210, .26, .01, .92, 380, 1, '#b8d8f8'),
-         (210, .14, .80, .95, 140, -1, '#88b8e8'))
-STREAM = 440                        # where the digits leave the drawer
+WAVES = ((210, 0.08, 0.79, 1.00, None, 0, '#ffffff'),
+         (270, 0.26, 0.73, 0.88, None, 0, '#90ccff'),
+         (170, 0.29, 0.48, 0.95, None, 0, '#d0e4ff'),
+         (280, 0.17, 0.53, 0.90, 700, -1, '#78b8f0'),
+         (200, 0.27, 0.09, 0.92, 380, 1, '#b8d8f8'),
+         (200, 0.13, 0.95, 0.95, 140, -1, '#88b8e8'))
+STREAM = 500                        # where the digits all leave the drawer, from one point
 ALNUM = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
 
 
@@ -593,14 +595,14 @@ def digit(p, left, top, ch, colour, height):
 
 def wave(x, period, growth, phase, height, leaves, way):
     """The middle of a digit at x on one of WAVES: a sine whose period is period + growth * s,
-    s pixels from the drawer (so its phase is the integral of 1 / that, a logarithm). All swing
-    little where they leave the files, then open out to the banner's full height; those that
+    s pixels from the drawer (so its phase is the integral of 1 / that, a logarithm). All start
+    from one point at the files, then fan out to the banner's full height; those that
     leave it do so on a sine whose middle slides ever faster up or down."""
     s = x - STREAM
     turns = phase + math.log(1 + growth * s / period) / growth
-    opened = 1 - math.exp(-s / 170)
+    opened = 1 - math.exp(-s / 120)
     slide = 0 if leaves is None else way * max(0, s - leaves) ** 2 / 2500
-    return 18 + 26 * opened + (10 + 26 * opened) * height * math.sin(2 * math.pi * turns) + slide
+    return 20 + 24 * opened + 36 * opened * height * math.sin(2 * math.pi * turns) + slide
 
 
 def perlin(chance):
@@ -640,7 +642,7 @@ def stream(chance, taken, w, h, *path):
     to the right while Perlin noise bunches them up and stretches them out, gradually. A wave
     that has gone off the top or bottom ends there, and does not come back."""
     drift, spots, missed = perlin(chance), [], 0
-    x, n = STREAM + chance.uniform(0, 8), 0
+    x, n = STREAM, 0
     while x < w:
         y = wave(x, *path)
         if not -5 < y < h + 5:
@@ -656,21 +658,21 @@ def stream(chance, taken, w, h, *path):
     return spots, missed
 
 
-def bits(p):
+def bits(p, s=1):
     """Binary digits streaming out of the drawer's files along WAVES: many streams, crowded where
-    they leave it, then fewer, ever further apart and a little fainter. Returns each wave's
-    digits as drawn."""
+    they leave it, then fewer, ever further apart and a little fainter. They are laid out in CSS
+    pixels and drawn s times that size. Returns each wave's digits as drawn."""
     taken, drawn = [], []
     for k, (*path, colour) in enumerate(WAVES):
         chance = random.Random(11 + k)
-        spots, _ = stream(chance, taken, p.w, p.h, *path)
+        spots, _ = stream(chance, taken, p.w // s, p.h // s, *path)
         taken += spots
         drawn.append(meaningless(chance, len(spots)))
         for (x, y), ch in zip(spots, drawn[-1]):
             size = 6 + 2 * min(1, (x - STREAM) / 300)
-            under = p.px[min(p.h - 1, max(0, int(y)))][int(x)][:3]
+            under = p.px[min(p.h - 1, max(0, int(y) * s))][int(x) * s][:3]
             shade = blend(min(.5, (x - STREAM) / 5000), colour, '#%02x%02x%02x' % tuple(under))
-            digit(p, x - size * 5 / 14, y - size / 2, ch, shade, size)
+            digit(p, (x - size * 5 / 14) * s, (y - size / 2) * s, ch, shade, size * s)
     return drawn
 
 
@@ -679,22 +681,26 @@ def blend(t, a, b):
     return '#%02x%02x%02x' % tuple(round(p + (q - p) * t) for p, q in zip(base.rgb(a), base.rgb(b)))
 
 
-def banner():
-    """A 5120x88 header: navy for the title, then a smooth blue gradient with an open filing drawer
-    worked into it and binary digits streaming out of the files on intertwined waves."""
-    w, h = 5120, BANNER_H
+def banner(s=1):
+    """A 5120x88 header, s times that size: navy for the title, then a smooth blue gradient with an
+    open filing drawer worked into it and binary digits streaming out of the files on
+    intertwined waves."""
+    w, h = 5120 * s, BANNER_H * s
     p = base.Pic(w, h, STOPS[0][1])
-    for (x0, c0), (x1, c1) in zip(STOPS, STOPS[1:]):
+    stops = [(x * s, c) for x, c in STOPS]
+    for (x0, c0), (x1, c1) in zip(stops, stops[1:]):
         for x in range(x0, x1):
-            for y in range(h):
-                p.dot(x, y, blend((x - x0) / (x1 - x0), c0, c1))
+            colour = base.rgb(blend((x - x0) / (x1 - x0), c0, c1)) + (255,)
+            for row in p.px:
+                row[x] = colour
 
     photo_name, box, left, width, gamma = DRAWER
+    left, width = left * s, width * s
     drawer = greys(photo_name, box, width, h)
     for x in range(left, left + width):
-        (x0, c0), (x1, c1) = next(pair for pair in zip(STOPS, STOPS[1:]) if pair[0][0] <= x < pair[1][0])
+        (x0, c0), (x1, c1) = next(pair for pair in zip(stops, stops[1:]) if pair[0][0] <= x < pair[1][0])
         under = [a + (b - a) * (x - x0) / (x1 - x0) for a, b in zip(base.rgb(c0), base.rgb(c1))]
-        fade = min(1, (x - left) / 60, (left + width - x) / 60)
+        fade = min(1, (x - left) / (60 * s), (left + width - x) / (60 * s))
         for y in range(h):
             v = drawer[y][x - left] ** gamma
             colour = []
@@ -702,8 +708,8 @@ def banner():
                 lit = c * (.3 + 1.4 * v) if v < .5 else c + (255 - c) * (v - .5) * 1.7
                 colour.append(min(255, max(0, round(c + (lit - c) * fade))))
             p.dot(x, y, '#%02x%02x%02x' % tuple(colour))
-    bits(p)
-    p.save('banner')
+    bits(p, s)
+    return p
 
 
 BUTTONS = (  # image, name ("|" breaks the line), photo, crop box (5:3), tint, gamma
@@ -753,5 +759,6 @@ if __name__ == '__main__':
         xpm(source, name, canvas).save(name)
     composites()
     paper()
-    banner()
+    banner().save('banner')
+    banner(2).save('banner-2x')         # for sharp screens
     tabs()

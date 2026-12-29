@@ -108,7 +108,7 @@ Keep these unless the user changes them:
 - **Sidebar and nav:** display settings are radio buttons in the sidebar with no "Show"
   heading. The header's full host name comes from `RRD_DIR/hostname`, written hourly by
   `collect.php`, so pages never wait on DNS. The banner is at the top, in dark to mid blues, with binary
-  digits streaming out of the drawer on intertwined sine waves (`WAVES` in `art/make.py`): every
+  digits streaming out of the drawer, all from one point, on intertwined sine waves (`WAVES` in `art/make.py`): every
   digit sits on a wave, each wave's period grows to the right at its own rate, and the digits
   thin out to the right, their spacing drifting by Perlin noise with no breaks (groups with gaps
   looked too busy). Some streams go off the top or bottom and don't come back. The digits are
