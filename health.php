@@ -111,7 +111,8 @@ window.onresize = function () {
            from disk, and one in flight was already on its way from disk. A gap in the hit rate is a time with no requests.
            Prefetch misses are blocks ZFS read ahead because it expected them to be wanted, so they aren\'t a bad sign.
            ZFS moves the target below the maximum when other programs need the memory.
-           The bar stands for all of the system\'s RAM: dark is the ARC now, lighter the room it may still grow into.'],
+           The bar stands for all of the system\'s RAM, in the same colours as the size graph; grey is the room the ARC may still
+           grow into. Other is the ARC\'s own bookkeeping, such as headers and its records of files.'],
         'L2ARC' => [L2_GRAPHS, 'The L2ARC is the ARC\'s second level, on the cache devices of every pool together. Only reads the ARC
            missed are looked up in it, prefetches included, so its hit rate is naturally much lower than the ARC\'s. ZFS fills
            it slowly with blocks about to leave the ARC. Finding them again takes some of the ARC\'s memory, shown as headers.'],

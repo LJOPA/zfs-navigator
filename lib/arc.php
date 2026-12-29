@@ -38,6 +38,23 @@ function summaryTable(array $rows): string {
     return $html . TABLE_END . '<br>';
 }
 
+// A bar standing for $total, with a cell for each [label, bytes, colour] of $parts and the rest white,
+// and under it a key: a swatch, label and size for each part.
+function partsBar(array $parts, float $total): string {
+    $cells = $key = '';
+    $left = 1000;                                  // tenths of a percent
+    $cell = fn(int $w, string $c) => $w > 0 ? '<td width="' . ($w / 10) . "%\" bgcolor=\"$c\"><img width=\"1\" height=\"14\" alt=\"\"></td>" : '';
+    foreach ($parts as [$label, $bytes, $colour]) {
+        $w = min($left, (int)round(1000 * max(0, $bytes) / $total));
+        $left -= $w;
+        $cells .= $cell($w, $colour);
+        $key .= '<td>' . barFrame("<td bgcolor=\"$colour\"><img width=\"10\" height=\"10\" alt=\"\"></td>", 12) . '</td>'
+              . "<td nowrap>$label " . size($bytes) . '&nbsp;&nbsp;</td>';
+    }
+    return barFrame($cells . $cell($left, '#ffffff'), 480)
+         . "<table border=\"0\" cellspacing=\"0\" cellpadding=\"2\"><tr>$key</tr></table>";
+}
+
 // A small table: how full the ARC is, what's in it, what compression saves, and its hit rate since boot.
 function arcSummary(): string {
     $st = arcStats();
@@ -46,11 +63,11 @@ function arcSummary(): string {
     $meta = $st['metadata_size'] ?? 0;
     $ram = ($st['memory_all_bytes'] ?? 0) ?: $st['c_max'];
     $rows = [
-        // The bar is all of the RAM; its lighter part is what the ARC may still grow into.
-        'Size' => progress($st['size'] / $ram, $st['c_max'] / $ram) . ' of RAM<br>' . size($st['size']) . ' of at most ' . size($st['c_max'])
-                . '; target now ' . size($st['c']),
-        'System RAM' => size($ram),
-        'Holds' => size($data) . ' data, ' . size($meta) . ' metadata, ' . size(max(0, $st['size'] - $data - $meta)) . ' other',
+        // The bar is all of the RAM. Its colours are the ARC size graph's (graphArgs()).
+        'Size' => partsBar([['Data', $data, '#000080'], ['Metadata', $meta, '#4090D0'], ['Other', max(0, $st['size'] - $data - $meta), '#B0D0E8'],
+                            ['Room to grow', max(0, $st['c_max'] - $st['size']), '#d4d0c8']], $ram)
+                . size($st['size']) . ' of at most ' . size($st['c_max']) . '; target now ' . size($st['c']),
+        'System RAM' => size($ram) . ', ' . number_format(100 * $st['size'] / $ram, 1) . '% of it used by the ARC',
     ];
     if (($st['compressed_size'] ?? 0) > 0 && isset($st['uncompressed_size']))
         $rows['Compression'] = size($st['uncompressed_size']) . ' of blocks kept in ' . size($st['compressed_size'])
