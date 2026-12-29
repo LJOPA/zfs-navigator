@@ -474,16 +474,14 @@ def shadow(d):
     return SHADOW * (1 - smooth(d / SHADOW_W)) if d > 0 else SHADOW
 
 
-def edge_tile():
+def edge_tile(s=1):
     """The page's edge down the bare paper around the tabs: its dark line, with its shadow on the
     paper, transparent elsewhere (a tile repeated down the sidebar)."""
-    p = base.Pic(BUTTON_W, 4)
-    for x in range(BUTTON_W - 1):
-        a = int(round(255 * shadow(BUTTON_W - 1.5 - x)))
-        for y in range(4):
-            p.px[y][x] = (0, 0, 0, a)
-    for y in range(4):
-        p.px[y][BUTTON_W - 1] = EDGE + (255,)
+    p = base.Pic(BUTTON_W * s, 4 * s)
+    for i in range(BUTTON_W * s):
+        d = BUTTON_W - 1 - (i + .5) / s              # how far short of the page's edge
+        for row in p.px:
+            row[i] = (0, 0, 0, int(round(255 * shadow(d)))) if d > 0 else EDGE + (255,)
     return p
 
 
@@ -502,7 +500,7 @@ def curve(tint, s=1, above=False):
             x, y = (i + .5) / s, (j + .5) / s
             d = page.d(x, y)
             a = min(1.0, max(0.0, d * s + .5))
-            have = shadow(BUTTON_W - 1.5 - int(x))
+            have = shadow(BUTTON_W - 1 - x)
             dark = max(0.0, 1 - (1 - shadow(-d)) / (1 - have))
             dark *= smooth(x / (2 * RADIUS))     # none at the outer end, where the picture stops
             alpha = a + (1 - a) * dark
@@ -673,9 +671,9 @@ def tabs():
         for name, text, w, margin in (('hide', '\u00ab Hide', BUTTON_W, 7), ('show', '\u00bb', SHOW_W, 4)):
             tab([[base.rgb(SETTINGS_TINT)] * (w * s) for _ in range(HIDE_H * s)], text, SETTINGS_TINT, s,
                 page=Page(width=w), margin=margin, ink=INK).save(name + suffix)
-    edge_tile().save('edge')
     first, last = BUTTONS[0], BUTTONS[-1]
     for s, suffix in ((1, ''), (2, '-2x')):
+        edge_tile(s).save('edge' + suffix)
         curve(first[4], s, above=True).save(first[0] + '-head' + suffix)
         curve(last[4], s).save(last[0] + '-foot' + suffix)
 

@@ -23,8 +23,15 @@ function shade(int $i): string {
 }
 
 // A picture from img/ (drawn by art/make.py). Decoration only: the text beside it says what it is.
+// The address of a picture in img/, stamped with the file's time: browsers keep pictures without
+// asking again, so after an update they would mix old ones with new under the same name.
+function img(string $file): string {
+    $time = @filemtime(dirname(__DIR__) . "/img/$file");
+    return "img/$file" . ($time ? "?$time" : '');
+}
+
 function icon(string $name, int $size = 16): string {
-    return "<img src=\"img/$name.png\" width=\"$size\" height=\"$size\" border=\"0\" align=\"absmiddle\" alt=\"\">";
+    return "<img src=\"" . img("$name.png") . "\" width=\"$size\" height=\"$size\" border=\"0\" align=\"absmiddle\" alt=\"\">";
 }
 
 // The small icon for a dataset: an open folder for a pool's root, a volume, or a folder.

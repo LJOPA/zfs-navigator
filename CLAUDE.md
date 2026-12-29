@@ -75,7 +75,8 @@ Check visual changes in the browser too, since the pictures are what matter.
     `BOX` is a single boxed cell (health status, `zpool status` output).
   - **CSS:** essentially none; the user wants it minimal. The exceptions, all in `lib/header.php`:
     the font rule (`<font face>` doesn't reach into table cells), the sort cursor, the nav
-    tabs, the pinned » link and settings tab (with the sidebar's least height), the section bars' margins (`table.bar`, so the space around a
+    tabs, the pinned » link and settings tab (with the sidebar's least height), the sharp
+    copies of the sidebar's backgrounds, the section bars' margins (`table.bar`, so the space around a
     bar is the same whatever is next to it) and the width of notes (`p.note`, 720px).
   - **Text:** body text is 13px. Explanatory notes go through `note()` at full size, not
     `<small>`, and headings inside a section through `subHead()`.
@@ -210,7 +211,9 @@ and the sort/filter script, with `fold()` for the sidebar).
 `img/` is committed and shipped. Each nav tab comes as `NAME.png` (under the page),
 `NAME-on.png` (open), and `NAME-above-OPEN.png` / `NAME-below-OPEN.png` (next to the open tab
 OPEN, its curve cut across the corner), each with a `-2x` copy at double size, offered with
-`srcset` for sharp screens; `lib/header.php` picks them. A new tab needs adding to `BUTTONS`
+`srcset` (or `image-set()` for backgrounds) for sharp screens; `lib/header.php` picks them. Always
+link a picture through `img('NAME.png')`, which adds the file's time (`?1798…`): browsers keep
+pictures without asking again, and after an update once showed old tabs beside new ones. A new tab needs adding to `BUTTONS`
 and to `$nav`. `python3 -I art/make.py` redraws it from `art/vendor/` (macOS
 only: photos are read with `sips`, tab names drawn by `art/label.swift`). Sources, licences and
 what was altered are in `art/vendor/README.md`, which the package installs as `img/CREDITS.md`:

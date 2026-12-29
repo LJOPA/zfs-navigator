@@ -21,28 +21,29 @@ body, td, th { font-family: "MS Sans Serif", "Microsoft Sans Serif", Geneva, Ari
 th[data-sort] { cursor: pointer; }
 img.nav { display: block; }
 #fold { position: fixed; left: 8px; bottom: 24px; }
-#side { height: calc(100vh - 114px); }
+#side { height: calc(100vh - 114px); background-image: image-set("<?= img('edge.png') ?>" 1x, "<?= img('edge-2x.png') ?>" 2x); }
+#settings-side { background-image: image-set("<?= img('settings-side.png') ?>" 1x, "<?= img('settings-side-2x.png') ?>" 2x); }
 #settings { position: sticky; top: calc(100vh - 304px); }
 table.bar { margin: 20px 0 10px; }
 p.note { max-width: 720px; }
 </style>
 </head>
-<body bgcolor="#cccccc" background="img/paper.png" text="#000000" link="#0000ee" vlink="#551a8b">
+<body bgcolor="#cccccc" background="<?= img('paper.png') ?>" text="#000000" link="#0000ee" vlink="#551a8b">
 <?php // Both states are on the page, one of them hidden: the links reload it with ?sidebar=,
 // but where JavaScript runs, fold() (footer.php) swaps them in place and sets the cookie itself.
 // "Hide" is a tab of its own below the settings; with the sidebar hidden it shrinks to a small
 // one in the same corner of the window, which brings the sidebar back.
 $closed = setting('sidebar') === 'closed';
 $hidden = fn(bool $hide) => $hide ? ' style="display: none"' : ''; ?>
-<div id="fold"><div id="fold-show"<?= $hidden(!$closed) ?>><a href="<?= h(url(array_merge($_GET, ['sidebar' => 'open']))) ?>" onclick="return fold(false)" title="Show the sidebar"><img src="img/show.png" srcset="img/show-2x.png 2x" width="24" height="30" border="0" class="nav" alt="&raquo;"></a></div></div>
-<table width="100%" border="0" cellspacing="0" cellpadding="8" bgcolor="#600020" background="img/banner.png"><tr>
+<div id="fold"><div id="fold-show"<?= $hidden(!$closed) ?>><a href="<?= h(url(array_merge($_GET, ['sidebar' => 'open']))) ?>" onclick="return fold(false)" title="Show the sidebar"><img src="<?= img('show.png') ?>" srcset="<?= img('show-2x.png') ?> 2x" width="24" height="30" border="0" class="nav" alt="&raquo;"></a></div></div>
+<table width="100%" border="0" cellspacing="0" cellpadding="8" bgcolor="#600020" background="<?= img('banner.png') ?>"><tr>
 <td height="72" nowrap><font color="#ffffff" size="6" face="Arial Black, Arial, Helvetica"><b><i>ZFS Navigator</i></b></font><br>
 <font color="#ffff00"><b>on <?= h($host) ?></b></font></td>
 </tr></table>
 <table width="100%" border="0" cellspacing="0" cellpadding="0"><tr><td height="10"></td></tr></table>
 <table width="100%" border="0" cellspacing="0" cellpadding="0"><tr>
 <td id="strip" width="24"<?= $hidden(!$closed) ?>><table width="24" border="0" cellspacing="0" cellpadding="0"><tr><td>&nbsp;</td></tr></table></td>
-<td id="side" width="204" valign="top" background="img/edge.png" nowrap<?= $hidden($closed) ?>>
+<td id="side" width="204" valign="top" background="<?= img('edge.png') ?>" nowrap<?= $hidden($closed) ?>>
 <table width="204" border="0" cellspacing="0" cellpadding="0">
 <?php // Navigation: an index tab per page in its own colour, a photo fading into it and its name
 // drawn on it (art/make.py), as wide as the sidebar. The open one (the current page; the
@@ -66,26 +67,26 @@ $next = [];
 if ($at !== false && $at > 0 && $nav[$keys[$at - 1]][3] === '') $next[$keys[$at - 1]] = "-above-$band";
 if ($at !== false && $nav[$here][3] === '' && isset($keys[$at + 1])) $next[$keys[$at + 1]] = "-below-$band";
 ?>
-  <tr><td height="16"><?php if ($here === $keys[0]): ?><img src="img/<?= $band ?>-head.png" srcset="img/<?= $band ?>-head-2x.png 2x" width="204" height="16" border="0" class="nav" alt=""><?php endif; ?></td></tr>
+  <tr><td height="16"><?php if ($here === $keys[0]): ?><img src="<?= img("$band-head.png") ?>" srcset="<?= img("$band-head-2x.png") ?> 2x" width="204" height="16" border="0" class="nav" alt=""><?php endif; ?></td></tr>
 <?php
 foreach ($nav as $v => [$pic, $label, $href, $caption]):
     $open = $here === $v;
-    $file = 'img/' . $pic . ($open ? '-on' : $next[$v] ?? '');   // and a double-size copy for sharp screens
-    $face = "<img src=\"$file.png\" srcset=\"$file-2x.png 2x\" width=\"204\" height=\"76\" border=\"0\" class=\"nav\" alt=\"$label\">";
+    $file = $pic . ($open ? '-on' : $next[$v] ?? '');   // and a double-size copy for sharp screens
+    $face = "<img src=\"" . img("$file.png") . "\" srcset=\"" . img("$file-2x.png") . " 2x\" width=\"204\" height=\"76\" border=\"0\" class=\"nav\" alt=\"$label\">";
     if (!$open || $view === 'ds' || $view === 'pool') $face = '<a href="' . h($href) . "\">$face</a>"; ?>
   <tr><td><?= $face ?></td></tr>
 <?php if ($caption !== ''): ?>  <tr><td align="center"><b><?= $caption ?></b></td></tr>
 <?php endif; ?>
 <?php endforeach; ?>
-  <tr><td height="16"><?php if ($here === end($keys)): ?><img src="img/<?= $band ?>-foot.png" srcset="img/<?= $band ?>-foot-2x.png 2x" width="204" height="16" border="0" class="nav" alt=""><?php endif; ?></td></tr>
+  <tr><td height="16"><?php if ($here === end($keys)): ?><img src="<?= img("$band-foot.png") ?>" srcset="<?= img("$band-foot-2x.png") ?> 2x" width="204" height="16" border="0" class="nav" alt=""><?php endif; ?></td></tr>
 </table>
 <?php // The display settings, in a grey tab that is always pressed in, and below it the tab that folds
 // the whole sidebar away. They stay at the bottom of the window while the page scrolls: sticky,
 // held no higher than their own height (250 + 30), the same room below them as the tabs have
 // above (16) and the body's margin (8) above the window's bottom. In a window too short for that they start just below the tabs, so never cover them. ?>
 <div id="settings"><table width="204" border="0" cellspacing="0" cellpadding="0">
-  <tr><td><img src="img/settings-top.png" srcset="img/settings-top-2x.png 2x" width="204" height="14" border="0" class="nav" alt=""></td></tr>
-  <tr><td height="222" valign="top" background="img/settings-side.png"><table border="0" cellspacing="0" cellpadding="0"><tr><td width="12"></td><td>
+  <tr><td><img src="<?= img('settings-top.png') ?>" srcset="<?= img('settings-top-2x.png') ?> 2x" width="204" height="14" border="0" class="nav" alt=""></td></tr>
+  <tr><td id="settings-side" height="222" valign="top" background="<?= img('settings-side.png') ?>"><table border="0" cellspacing="0" cellpadding="0"><tr><td width="12"></td><td>
   <form method="get">
 <?php foreach ($_GET as $k => $v): if (is_string($v)): ?>
     <input type="hidden" name="<?= h($k) ?>" value="<?= h($v) ?>">
@@ -104,10 +105,10 @@ foreach ($nav as $v => [$pic, $label, $href, $caption]):
     <noscript><input type="submit" value="Set"></noscript>
   </form>
   </td><td width="14"></td></tr></table></td></tr>
-  <tr><td><img src="img/settings-bottom.png" srcset="img/settings-bottom-2x.png 2x" width="204" height="14" border="0" class="nav" alt=""></td></tr>
-  <tr><td><a href="<?= h(url(array_merge($_GET, ['sidebar' => 'closed']))) ?>" onclick="return fold(true)" title="Hide the sidebar"><img src="img/hide.png" srcset="img/hide-2x.png 2x" width="204" height="30" border="0" class="nav" alt="&laquo; Hide"></a></td></tr>
+  <tr><td><img src="<?= img('settings-bottom.png') ?>" srcset="<?= img('settings-bottom-2x.png') ?> 2x" width="204" height="14" border="0" class="nav" alt=""></td></tr>
+  <tr><td><a href="<?= h(url(array_merge($_GET, ['sidebar' => 'closed']))) ?>" onclick="return fold(true)" title="Hide the sidebar"><img src="<?= img('hide.png') ?>" srcset="<?= img('hide-2x.png') ?> 2x" width="204" height="30" border="0" class="nav" alt="&laquo; Hide"></a></td></tr>
   <tr><td height="16"></td></tr>
 </table></div>
 </td>
-<td id="band" width="32"<?= $band !== '' ? " background=\"img/$band-band.png\"" : '' ?><?= $hidden($closed) ?>><table width="32" border="0" cellspacing="0" cellpadding="0"><tr><td></td></tr></table></td>
+<td id="band" width="32"<?= $band !== '' ? " background=\"" . img("$band-band.png") . "\"" : '' ?><?= $hidden($closed) ?>><table width="32" border="0" cellspacing="0" cellpadding="0"><tr><td></td></tr></table></td>
 <td valign="top"><table width="100%" border="0" cellspacing="0" cellpadding="10"><tr><td>
