@@ -561,6 +561,7 @@ STOPS = ((0, '#001840'), (260, '#001840'), (430, '#082860'), (700, '#144488'), (
 WAVES = ((210, .10, .00, 1.0, '#ffffff'), (290, .19, .36, .88, '#90ccff'),
          (170, .30, .62, .95, '#d0e4ff'))
 STREAM = 440                        # where the digits leave the drawer
+ALNUM = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
 
 
 DRAWER = ('cabinet.jpg', (0, 180, 960, 440), 270, 325, .55)     # photo, crop, left, width, gamma
@@ -596,27 +597,67 @@ def wave(x, period, growth, phase, height):
     return 18 + 26 * opened + (8 + 28 * opened) * height * math.sin(2 * math.pi * turns)
 
 
+def perlin(chance):
+    """One-dimensional Perlin noise, about -1 to 1: drifts smoothly between whole numbers."""
+    slopes = [chance.uniform(-1, 1) for _ in range(256)]
+
+    def at(x):
+        i, t = int(x), x % 1
+        near, far = slopes[i % 256] * t, slopes[(i + 1) % 256] * (t - 1)
+        return 2 * (near + (far - near) * t * t * t * (t * (t * 6 - 15) + 10))
+    return at
+
+
+def spells(digits):
+    """Whether a string of binary digits has three letters or numerals in a row, read as 7- or
+    8-bit ASCII from any starting point."""
+    for size in (7, 8):
+        for i in range(len(digits) - 3 * size + 1):
+            if all(chr(int(digits[i + k * size:i + (k + 1) * size], 2)) in ALNUM for k in range(3)):
+                return True
+    return False
+
+
+def meaningless(chance, count):
+    """count random binary digits that spell nothing: where they would, the last few are redrawn."""
+    out = ''
+    while len(out) < count:
+        out += chance.choice('01')
+        if spells(out[-24:]):
+            out = out[:-chance.randint(4, 24)]
+    return out
+
+
 def bits(p):
     """Binary digits streaming out of the drawer's files along WAVES: crowded where they leave it,
-    then ever further apart, by slightly random steps, and a little fainter. A digit that would
-    touch another where waves cross is left out, so one wave passes in front."""
+    then ever further apart and a little fainter. They come in groups of 9 to 15 with a short
+    break between, and their spacing drifts with Perlin noise, so they bunch up and stretch out
+    gradually. A digit that would touch another where waves cross is left out, so one wave
+    passes in front. Returns each wave's digits as drawn."""
     chance = random.Random(11)
-    placed = []
+    placed, drawn = [], []
     for period, growth, phase, height, colour in WAVES:
-        x = STREAM + chance.uniform(0, 8)
+        drift, spots = perlin(chance), []
+        x, n, left_in_group = STREAM + chance.uniform(0, 8), 0, chance.randint(9, 15)
         while x < p.w:
-            s = x - STREAM
             y = wave(x, period, growth, phase, height)
-            size = 6 + 2 * min(1, s / 300)
             if all(abs(x - i) > 5.8 or abs(y - j) > 8.5 for i, j in placed):
                 placed.append((x, y))
-                left, top = x - size * 5 / 14, y - size / 2
-                under = p.px[int(y)][int(x)][:3]
-                shade = blend(min(.5, s / 5000), colour, '#%02x%02x%02x' % tuple(under))
-                digit(p, left, top, chance.choice('01'), shade, size)
+                spots.append((x, y))
             # the step is measured along the wave, so steep stretches are no thinner than flat ones
             slope = wave(x + 1, period, growth, phase, height) - y
-            x += (7.5 + s / 140) * chance.uniform(.85, 1.2) / math.hypot(1, slope)
+            step = (7.8 + (x - STREAM) / 140) * (1 + .4 * drift(n / 9))
+            n, left_in_group = n + 1, left_in_group - 1
+            if not left_in_group:
+                step, left_in_group = step * chance.uniform(1.9, 2.5), chance.randint(9, 15)
+            x += max(6.2, step) / math.hypot(1, slope)
+        drawn.append(meaningless(chance, len(spots)))
+        for (x, y), ch in zip(spots, drawn[-1]):
+            size = 6 + 2 * min(1, (x - STREAM) / 300)
+            under = p.px[int(y)][int(x)][:3]
+            shade = blend(min(.5, (x - STREAM) / 5000), colour, '#%02x%02x%02x' % tuple(under))
+            digit(p, x - size * 5 / 14, y - size / 2, ch, shade, size)
+    return drawn
 
 
 def blend(t, a, b):
