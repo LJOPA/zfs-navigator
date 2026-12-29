@@ -69,9 +69,10 @@ function arcSummary(): string {
                 . size($st['size']) . ' of at most ' . size($st['c_max']) . '; target now ' . size($st['c']),
         'System RAM' => size($ram) . ', ' . number_format(100 * $st['size'] / $ram, 1) . '% of it used by the ARC',
     ];
-    // The names are htop's.
-    if (isset($st['mfu_size'], $st['mru_size'], $st['hdr_size']))
-        $rows['MFU / MRU'] = 'MFU ' . size($st['mfu_size']) . ', MRU ' . size($st['mru_size']) . ', Hdr ' . size($st['hdr_size']);
+    // This bar is all of the ARC, not the RAM, or Hdr would hardly show. The names are htop's; Rest is its Anon and Oth.
+    if (isset($st['mfu_size'], $st['mru_size'], $st['hdr_size']) && $st['size'] > 0)
+        $rows['MFU / MRU'] = partsBar([['MFU', $st['mfu_size'], '#006060'], ['MRU', $st['mru_size'], '#60B0A8'], ['Hdr', $st['hdr_size'], '#800080'],
+            ['Rest', max(0, $st['size'] - $st['mfu_size'] - $st['mru_size'] - $st['hdr_size']), '#D0E8E0']], $st['size']);
     if (($st['compressed_size'] ?? 0) > 0 && isset($st['uncompressed_size']))
         $rows['Compression'] = size($st['uncompressed_size']) . ' of blocks kept in ' . size($st['compressed_size'])
                              . ' (' . number_format($st['uncompressed_size'] / $st['compressed_size'], 2) . '&times;)';
