@@ -43,9 +43,10 @@ if [ "$BUILD_VERSION" != "$RELEASE" ] &&
     echo "error: BUILD_VERSION is $BUILD_VERSION, which isn't $RELEASE or a pre-release of it" >&2
     exit 1
 fi
-# pkg takes what follows the last hyphen for the version, and would sort 0.4.0-pre.12 below 0.3:
-# the package says 0.4.0.pre.12+25e0fdd
-VERSION=$(echo "$BUILD_VERSION" | tr - .)
+# The package's version is in the ports style, as the ports tree would convert it: 0.4.0-pre.12
+# becomes 0.4.0.p.12 (pkg takes what follows the last hyphen for the version, and would sort the
+# original below 0.3). The commit doesn't fit that style, so the full version is an annotation.
+VERSION=$(echo "$BUILD_VERSION" | sed -e 's/+.*//' -e 's/-pre\./.p./')
 
 ON_FREEBSD=no
 if [ "$(uname -s)" = FreeBSD ] && command -v pkg >/dev/null 2>&1; then
@@ -142,6 +143,7 @@ deps: {
   $PHPGD_PKG: { origin: "graphics/$PHPGD_PKG", version: "$PHPGD_V" },
   rrdtool: { origin: "databases/rrdtool", version: "$RRDTOOL_V" }
 }
+annotations: { semver: "$BUILD_VERSION" }
 desc: <<EOD
 A small, read-only web browser for ZFS on FreeBSD, in a deliberately 1990s style:
 pool sizes and health (with RAIDZ expansion accounted for), datasets, properties and
@@ -168,7 +170,7 @@ MANIFEST
 
 if [ "$ON_FREEBSD" = yes ]; then
     pkg create -M "$WORK/+MANIFEST" -p "$PLIST" -r "$STAGE" -o "$OUTDIR"
-    echo "built: $OUTDIR/$PKGNAME-$VERSION.pkg (depends on lighttpd, $PHP_PKG, $PHPGD_PKG, rrdtool)"
+    echo "built: $OUTDIR/$PKGNAME-$VERSION.pkg (version $BUILD_VERSION; depends on lighttpd, $PHP_PKG, $PHPGD_PKG, rrdtool)"
 else
     tar -czf "$OUTDIR/$PKGNAME-$VERSION-stage.tar.gz" -C "$STAGE" .
     echo "not on FreeBSD: skipped pkg create (dependency versions in the manifest are placeholders)"

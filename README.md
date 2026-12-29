@@ -91,8 +91,9 @@ versions (`?ds=`, `?pool=`, `?health=`, `?schedule`) redirect to the matching pa
 
 Versions follow [Semantic Versioning](https://semver.org) and stay below 1.0 for now; `VERSION`
 holds the current one. From 0.4 on, any branch but `main` builds a pre-release, such as
-`0.4.0-pre.12+25e0fdd`: 12 commits into the work on 0.4.0, built from commit `25e0fdd`. The package
-calls it `0.4.0.pre.12+25e0fdd`, as `pkg` misreads the hyphen. The release upgrades it.
+`0.4.0-pre.12+25e0fdd`: 12 commits into the work on 0.4.0, built from commit `25e0fdd`. The package's
+version is in the ports style, `0.4.0.p.12`, which the release upgrades; `pkg info zfs-navigator`
+shows the full one as `semver`.
 
 There is **no authentication**. The page shows device serials and dataset names. Put it behind
 lighttpd auth or a firewall if the network isn't trusted.

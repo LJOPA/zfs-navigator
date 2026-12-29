@@ -55,9 +55,11 @@ back to 0.
 the release being worked towards (`0.4.0`), set in the branch's first commit, and
 `packaging/version.sh` works out the rest: `0.4.0-pre.12+25e0fdd` is 12 commits after `VERSION` was
 set, at commit `25e0fdd`. Only `main`, or a commit tagged `v` + `VERSION`, builds a plain `0.4.0`.
-The package's own version has a dot for the hyphen (`0.4.0.pre.12+25e0fdd`), because `pkg` takes
-what follows the last hyphen for the version and would sort it below 0.3. Commit before building one
-to install: the version doesn't show uncommitted changes (the script warns).
+Git (and any tag) uses that full version; the package's own is in strict ports style, `0.4.0.p.12`,
+because `pkg` takes what follows the last hyphen for the version and would sort it below 0.3. The
+full one is stored in the package as the annotation `semver` (`pkg info -A zfs-navigator`), the only
+place it names the commit: two branches with the same count build packages with the same version.
+Commit before building one to install: the version doesn't show uncommitted changes (the script warns).
 
 **Packaging** (`packaging/`): `build-pkg.sh` stages the files under `/usr/local/www/zfs-navigator`,
 `/usr/local/libexec/zfs-navigator` and `/usr/local/etc`, generates the packing list and manifest,
