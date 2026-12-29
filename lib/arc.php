@@ -55,7 +55,7 @@ function partsBar(array $parts, float $total): string {
          . "<table border=\"0\" cellspacing=\"0\" cellpadding=\"2\"><tr>$key</tr></table>";
 }
 
-// A small table: how full the ARC is, what's in it, what compression saves, and its hit rate since boot.
+// A small table: how full the ARC is, what's in it, how it splits into MFU and MRU, what compression saves, and its hit rate since boot.
 function arcSummary(): string {
     $st = arcStats();
     if (!isset($st['size'], $st['c'], $st['c_max']) || $st['c_max'] <= 0) return '';
@@ -69,6 +69,9 @@ function arcSummary(): string {
                 . size($st['size']) . ' of at most ' . size($st['c_max']) . '; target now ' . size($st['c']),
         'System RAM' => size($ram) . ', ' . number_format(100 * $st['size'] / $ram, 1) . '% of it used by the ARC',
     ];
+    // The names are htop's.
+    if (isset($st['mfu_size'], $st['mru_size'], $st['hdr_size']))
+        $rows['MFU / MRU'] = 'MFU ' . size($st['mfu_size']) . ', MRU ' . size($st['mru_size']) . ', Hdr ' . size($st['hdr_size']);
     if (($st['compressed_size'] ?? 0) > 0 && isset($st['uncompressed_size']))
         $rows['Compression'] = size($st['uncompressed_size']) . ' of blocks kept in ' . size($st['compressed_size'])
                              . ' (' . number_format($st['uncompressed_size'] / $st['compressed_size'], 2) . '&times;)';
