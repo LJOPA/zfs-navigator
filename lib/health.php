@@ -235,7 +235,7 @@ function poolOperations(array $st): array {
     return $ops;
 }
 
-// A progress bar: done (dark) over scanned-but-not-yet-verified (light), with the % beside it.
+// A progress bar: done (dark) over scanned-but-not-yet-verified (light), with the % below it.
 function progress(float $done, ?float $seen = null): string {
     return flatBar([[$done, '#000080'], [($seen ?? $done) - $done, '#8080c0']], 400) . ' <tt>' . number_format(100 * $done, 2) . '%</tt>';
 }

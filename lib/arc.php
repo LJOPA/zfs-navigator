@@ -43,7 +43,7 @@ function summaryTable(array $rows): string {
 function partsBar(array $parts, float $total, int $across = 4): string {
     $key = [];
     foreach ($parts as [$label, $bytes, $colour])
-        $key[] = '<td>' . flatBar([[1, $colour]], 12) . "</td><td nowrap>$label " . size($bytes) . '&nbsp;&nbsp;</td>';
+        $key[] = '<td>' . flatBar([[1, $colour]], 12, false) . "</td><td nowrap>$label " . size($bytes) . '&nbsp;&nbsp;</td>';
     return flatBar(array_map(fn($p) => [$p[1] / $total, $p[2]], $parts), 480)
          . "<table border=\"0\" cellspacing=\"0\" cellpadding=\"2\"><tr>"
          . implode('</tr><tr>', array_map('implode', array_chunk($key, $across))) . '</tr></table>';

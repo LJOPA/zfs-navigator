@@ -83,9 +83,11 @@ function weight(float $bytes): float {
 // shows their full length, on white and striped rows alike.
 const BAR_EMPTY = '#d4d0c8';
 
-// A flat bar $width pixels wide and a line of text high, without a border: a one-row table with a cell for each [share (0 to 1),
-// colour] of $parts, and BAR_EMPTY for what they leave. Anything from 0.05% up shows as at least a pixel.
-function flatBar(array $parts, int $width): string {
+// A flat bar without a border, a line of text high: a one-row table with a cell for each [share (0 to 1),
+// colour] of $parts, and BAR_EMPTY for what they leave. It fills its column but is at least $min pixels
+// wide, widening the column if need be; the browser works that out. With $fill false it is just $min wide.
+// Anything from 0.05% up shows as at least a pixel.
+function flatBar(array $parts, int $min, bool $fill = true): string {
     $cells = '';
     $left = 1000;                                  // tenths of a percent
     $cell = fn(int $w, string $c) => $w > 0 ? '<td width="' . ($w / 10) . "%\" bgcolor=\"$c\"><img width=\"1\" height=\"15\" align=\"top\" alt=\"\"></td>" : '';
@@ -94,11 +96,12 @@ function flatBar(array $parts, int $width): string {
         $left -= $w;
         $cells .= $cell($w, $colour);
     }
-    return "<table width=\"$width\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\"><tr>" . $cells . $cell($left, BAR_EMPTY) . '</tr></table>';
+    $width = $fill ? "width=\"100%\" style=\"min-width: {$min}px\"" : "width=\"$min\"";
+    return "<table $width border=\"0\" cellspacing=\"0\" cellpadding=\"0\"><tr>" . $cells . $cell($left, BAR_EMPTY) . '</tr></table>';
 }
 
-// A 90s bar graph of $used out of $total. Its colour goes by the share: yellow from 80%, red from 90%. $w pixels wide.
-function bar(float $used, float $total, int $w = 120): string {
+// A 90s bar graph of $used out of $total. Its colour goes by the share: yellow from 80%, red from 90%. At least $min pixels wide.
+function bar(float $used, float $total, int $min = 120): string {
     $share = $total > 0 ? $used / $total : 0;
-    return flatBar([[$share, $share >= 0.9 ? '#ff0000' : ($share >= 0.8 ? '#ffcc00' : '#000080')]], $w);
+    return flatBar([[$share, $share >= 0.9 ? '#ff0000' : ($share >= 0.8 ? '#ffcc00' : '#000080')]], $min);
 }

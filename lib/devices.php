@@ -206,10 +206,11 @@ function devicesImage(array $L) {
             if ($c['slow']) imagefilledrectangle($im, $ccx - intdiv($f['colW'], 2) + 3, $y - 2, $ccx + intdiv($f['colW'], 2) - 3, $y + 11, $col('#ffc0c0'));
             if ($c['busy'] === null) { $text([['busy -', 2, '#404040', false]], $ccx, $y); continue; }
             $label = $c['busy'] . '%';
-            $bx = $ccx - intdiv(60 + 4 + strlen($label) * 6, 2);
-            imagefilledrectangle($im, $bx, $y, $bx + 59, $y + 8, $col(BAR_EMPTY));
-            if ($c['busy'] > 0) imagefilledrectangle($im, $bx, $y, $bx + (int)round(59 * min(100, $c['busy']) / 100), $y + 8, $col('#000080'));
-            imagestring($im, 2, $bx + 64, $y - 3, $label, $black);
+            $bw = $f['colW'] - 12 - 28;                                    // the column's width, less margins and room for "100%"
+            $bx = $ccx - intdiv($f['colW'], 2) + 6;
+            imagefilledrectangle($im, $bx, $y, $bx + $bw - 1, $y + 8, $col(BAR_EMPTY));
+            if ($c['busy'] > 0) imagefilledrectangle($im, $bx, $y, $bx + (int)round(($bw - 1) * min(100, $c['busy']) / 100), $y + 8, $col('#000080'));
+            imagestring($im, 2, $bx + $bw + 4, $y - 3, $label, $black);
         }
     }
     return $im;

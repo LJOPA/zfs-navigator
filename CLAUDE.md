@@ -83,6 +83,7 @@ Check visual changes in the browser too, since the pictures are what matter.
   - **Markup:** layout with tables and attributes (`bgcolor`, `border`, `<font>`, `<tt>`,
     `<small>`). Bars are flat one-row tables without a border (`flatBar()`):
     the empty part is the headings' warm grey (`BAR_EMPTY`), so their full length shows on any row.
+    Every bar fills its column, with a least width in pixels for when that is too short (the user's choice).
   - **Data tables:** the same idea: `TABLE` … `TABLE_END` wraps a borderless table in a one-cell
     outline, with a warm grey (`#d4d0c8`) header row and body rows striped by `bgcolor` via `shade($i)`
     (`#ffffff` / `#e0ffff`). The sort/filter script re-stripes the visible rows (`stripe()`).
@@ -91,7 +92,7 @@ Check visual changes in the browser too, since the pictures are what matter.
     the font rule (`<font face>` doesn't reach into table cells), the sort cursor, the nav
     tabs, the pinned » link and settings tab (with the sidebar's least height), the sharp
     copies of the sidebar's backgrounds, the section bars' margins (`table.bar`, so the space around a
-    bar is the same whatever is next to it), the page's outline, rounded corners and paper (`#band`, `#page`) and the width of notes (`p.note`, 720px).
+    bar is the same whatever is next to it), the page's outline, rounded corners and paper (`#band`, `#page`) and the width of notes (`p.note`, 720px); and the bars' least width, inline in `flatBar()`.
   - **Text:** body text is 13px. Explanatory notes go through `note()` at full size, not
     `<small>`, and headings inside a section through `subHead()`.
   - **JavaScript:** ES3 / DOM level 1 only. No arrow functions, `let`/`const`, `forEach`,
