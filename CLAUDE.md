@@ -110,7 +110,8 @@ Keep these unless the user changes them:
   `collect.php`, so pages never wait on DNS. The banner is at the top, in dark to mid blues, with binary
   digits streaming out of the drawer on intertwined sine waves (`WAVES` in `art/make.py`): every
   digit sits on a wave, each wave's period grows to the right at its own rate, and the digits
-  thin out to the right, in groups of 9–15 with spacing that drifts by Perlin noise. They are
+  thin out to the right, their spacing drifting by Perlin noise with no breaks (groups with gaps
+  looked too busy). Some streams go off the top or bottom and don't come back. The digits are
   random but checked never to spell ASCII text (`meaningless()`). It has a strip of the bare grey below it; navigation is address-book index tabs
   stacked at the top of the sidebar, full size (as wide as it, 76 px tall), each in its own
   colour: a photo in shades of that colour on the left fading into the plain colour, the whole

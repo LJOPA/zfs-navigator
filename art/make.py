@@ -557,9 +557,13 @@ BANNER_H = 88
 STOPS = ((0, '#001840'), (260, '#001840'), (430, '#082860'), (700, '#144488'), (1100, '#2460a8'),
          (2400, '#103c78'), (5120, '#103c78'))
 # The waves the binary digits ride on: period at the drawer and how much it grows per pixel to the
-# right (each wave its own, so they weave in and out of step), phase (turns), height, colour.
-WAVES = ((210, .10, .00, 1.0, '#ffffff'), (290, .19, .36, .88, '#90ccff'),
-         (170, .30, .62, .95, '#d0e4ff'))
+# right (each wave its own, so they weave in and out of step), phase (turns), height, where it
+# starts to drift out of the banner (pixels from the drawer; None: it stays) and which way (-1 up,
+# 1 down), and its colour. The phases were picked to leave few digits out where waves cross.
+WAVES = ((210, .10, .00, 1.0, None, 0, '#ffffff'), (270, .22, .55, .88, None, 0, '#90ccff'),
+         (180, .29, .44, .95, None, 0, '#d0e4ff'),
+         (260, .16, .04, .90, 700, -1, '#78b8f0'), (210, .26, .01, .92, 380, 1, '#b8d8f8'),
+         (210, .14, .80, .95, 140, -1, '#88b8e8'))
 STREAM = 440                        # where the digits leave the drawer
 ALNUM = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
 
@@ -579,22 +583,24 @@ def digit(p, left, top, ch, colour, height):
             hits = 0
             for sy in range(4):
                 for sx in range(4):
-                    col = int((x + (sx + .5) / 4 - left) / k)
-                    row = int((y + (sy + .5) / 4 - top) / k)
+                    col = math.floor((x + (sx + .5) / 4 - left) / k)
+                    row = math.floor((y + (sy + .5) / 4 - top) / k)
                     hits += 0 <= row < 7 and 0 <= col < 5 and rows[row][col] == '1'
             if hits:
                 under = p.px[y][x]
                 p.px[y][x] = tuple(round(u + (c - u) * hits / 16) for u, c in zip(under[:3], colour)) + (255,)
 
 
-def wave(x, period, growth, phase, height):
+def wave(x, period, growth, phase, height, leaves, way):
     """The middle of a digit at x on one of WAVES: a sine whose period is period + growth * s,
     s pixels from the drawer (so its phase is the integral of 1 / that, a logarithm). All swing
-    little where they leave the files, then open out to the banner's full height."""
+    little where they leave the files, then open out to the banner's full height; those that
+    leave it do so on a sine whose middle slides ever faster up or down."""
     s = x - STREAM
     turns = phase + math.log(1 + growth * s / period) / growth
     opened = 1 - math.exp(-s / 170)
-    return 18 + 26 * opened + (8 + 28 * opened) * height * math.sin(2 * math.pi * turns)
+    slide = 0 if leaves is None else way * max(0, s - leaves) ** 2 / 2500
+    return 18 + 26 * opened + (10 + 26 * opened) * height * math.sin(2 * math.pi * turns) + slide
 
 
 def perlin(chance):
@@ -628,33 +634,41 @@ def meaningless(chance, count):
     return out
 
 
+def stream(chance, taken, w, h, *path):
+    """Where one wave's digits go, and how many are left out because they would touch those
+    already in taken (so the earlier wave passes in front). The digits get steadily further apart
+    to the right while Perlin noise bunches them up and stretches them out, gradually. A wave
+    that has gone off the top or bottom ends there, and does not come back."""
+    drift, spots, missed = perlin(chance), [], 0
+    x, n = STREAM + chance.uniform(0, 8), 0
+    while x < w:
+        y = wave(x, *path)
+        if not -5 < y < h + 5:
+            break
+        if all(abs(x - i) > 4.6 or abs(y - j) > 6.8 for i, j in taken):
+            spots.append((x, y))
+        else:
+            missed += 1
+        # the step is measured along the wave, so steep stretches are no thinner than flat ones
+        slope = wave(x + 1, *path) - y
+        x += max(6.2, (7.8 + (x - STREAM) / 140) * (1 + .55 * drift(n / 7))) / math.hypot(1, slope)
+        n += 1
+    return spots, missed
+
+
 def bits(p):
-    """Binary digits streaming out of the drawer's files along WAVES: crowded where they leave it,
-    then ever further apart and a little fainter. They come in groups of 9 to 15 with a short
-    break between, and their spacing drifts with Perlin noise, so they bunch up and stretch out
-    gradually. A digit that would touch another where waves cross is left out, so one wave
-    passes in front. Returns each wave's digits as drawn."""
-    chance = random.Random(11)
-    placed, drawn = [], []
-    for period, growth, phase, height, colour in WAVES:
-        drift, spots = perlin(chance), []
-        x, n, left_in_group = STREAM + chance.uniform(0, 8), 0, chance.randint(9, 15)
-        while x < p.w:
-            y = wave(x, period, growth, phase, height)
-            if all(abs(x - i) > 5.8 or abs(y - j) > 8.5 for i, j in placed):
-                placed.append((x, y))
-                spots.append((x, y))
-            # the step is measured along the wave, so steep stretches are no thinner than flat ones
-            slope = wave(x + 1, period, growth, phase, height) - y
-            step = (7.8 + (x - STREAM) / 140) * (1 + .4 * drift(n / 9))
-            n, left_in_group = n + 1, left_in_group - 1
-            if not left_in_group:
-                step, left_in_group = step * chance.uniform(1.9, 2.5), chance.randint(9, 15)
-            x += max(6.2, step) / math.hypot(1, slope)
+    """Binary digits streaming out of the drawer's files along WAVES: many streams, crowded where
+    they leave it, then fewer, ever further apart and a little fainter. Returns each wave's
+    digits as drawn."""
+    taken, drawn = [], []
+    for k, (*path, colour) in enumerate(WAVES):
+        chance = random.Random(11 + k)
+        spots, _ = stream(chance, taken, p.w, p.h, *path)
+        taken += spots
         drawn.append(meaningless(chance, len(spots)))
         for (x, y), ch in zip(spots, drawn[-1]):
             size = 6 + 2 * min(1, (x - STREAM) / 300)
-            under = p.px[int(y)][int(x)][:3]
+            under = p.px[min(p.h - 1, max(0, int(y)))][int(x)][:3]
             shade = blend(min(.5, (x - STREAM) / 5000), colour, '#%02x%02x%02x' % tuple(under))
             digit(p, x - size * 5 / 14, y - size / 2, ch, shade, size)
     return drawn
