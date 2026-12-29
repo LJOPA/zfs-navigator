@@ -84,17 +84,35 @@ function geo(string $ds): array {
 // Raw bytes behind a deflated ZFS figure.
 function rawBytes(string $ds, float $bytes): float { return $bytes / geo($ds)['old']; }
 
+// How much its own quotas and its parents' leave a dataset, or INF without any.
+function quotaRoom(string $ds): float {
+    global $datasets;
+    static $by = null;
+    $by ??= array_column($datasets, null, 0);
+    $room = INF;
+    $row = $by[$ds] ?? null;
+    if ($row && (float)$row[10] > 0) $room = (float)$row[10] - (float)$row[4];       // refquota: what it refers to
+    for ($name = $ds; $name !== ''; $name = substr($name, 0, (int)strrpos($name, '/'))) {
+        $row = $by[$name] ?? null;
+        if ($row && (float)$row[9] > 0) $room = min($room, (float)$row[9] - (float)$row[2]);   // quota: all it uses
+    }
+    return max(0, $room);
+}
+
+// Whether a quota, rather than the pool, limits a dataset's free space. A figure below the pool's doesn't
+// tell: zfs reads the datasets one after another, so while the pool is written to they differ slightly.
+function quotaLimited(string $ds): bool { return quotaRoom($ds) < geo($ds)['zfsFree']; }
+
 // A dataset's free space for new data: the corrected pool figure, unless a quota (or the
 // parent's) holds it below what the pool has.
 function realFree(string $ds, float $avail): float {
-    $g = geo($ds);
-    return $avail >= $g['zfsFree'] ? $g['free'] : $avail;
+    return quotaLimited($ds) ? $avail : geo($ds)['free'];
 }
 
 // The same in raw bytes, for charts.
 function rawFreeOf(string $ds, float $avail): float {
     $g = geo($ds);
-    return $avail >= $g['zfsFree'] ? $g['rawFree'] : $avail / $g['old'];
+    return quotaLimited($ds) ? $avail / $g['old'] : $g['rawFree'];
 }
 
 function expansionNote(string $pool): string {

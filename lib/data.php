@@ -5,7 +5,7 @@ if (!defined('ZFSNAV')) { http_response_code(404); exit; }   // an include, not 
 $pools = rows(ZPOOL, ['list', '-Hp', '-o', 'name,size,alloc,free,frag,cap,dedup,health']);
 $poolNames = array_column($pools, 0);
 $datasets = rows(ZFS, ['list', '-Hp', '-t', 'filesystem,volume', '-o',
-    'name,type,used,avail,refer,usedbysnapshots,compressratio,mountpoint,written']);
+    'name,type,used,avail,refer,usedbysnapshots,compressratio,mountpoint,written,quota,refquota']);
 $dsNames = array_column($datasets, 0);
 $GEO = [];
 foreach ($datasets as $d) {
