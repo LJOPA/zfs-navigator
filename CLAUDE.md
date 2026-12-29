@@ -24,7 +24,7 @@ lint-checks every PHP file first. To try the working tree (tracked and new files
 # build the package there from this checkout's files:
 # (the copy has no .git, so the version is worked out here and passed along)
 git ls-files -co --exclude-standard | tar cf - -T - | ssh HOST \
-  "rm -rf /tmp/zn-build && mkdir /tmp/zn-build && tar xf - -C /tmp/zn-build && PKG_VERSION=$(packaging/version.sh) /tmp/zn-build/packaging/build-pkg.sh"
+  "rm -rf /tmp/zn-build && mkdir /tmp/zn-build && tar xf - -C /tmp/zn-build && BUILD_VERSION=$(packaging/version.sh) /tmp/zn-build/packaging/build-pkg.sh"
 # install it (-f reinstalls the same version):
 ssh HOST 'doas pkg install -fy /tmp/zn-build/dist/zfs-navigator-*.pkg'
 # check every page for PHP errors after a change (POOL and DATASET from that host):
@@ -44,16 +44,20 @@ tag.
 **Branches:** keep incremental changes on a branch, never straight on `main`. Commit each step
 there; it reaches `main` only when the user asks for the merge.
 
-**Versions** stay below 1.0 for now: `VERSION` holds it (the build refuses anything else) and
+**Versions** follow Semantic Versioning 2.0.0 (semver.org) and stay below 1.0 for now: `VERSION` holds it (the build refuses anything else) and
 tags are `v` + `VERSION`. A new feature or a change in behaviour bumps MINOR, a fix bumps PATCH.
 Don't tag or call anything 1.0 until the user says so.
 
-**Pre-releases:** from 0.4 on, versions not yet released live on branches. `VERSION` there holds the
-release being worked towards (`0.4.0`), and `packaging/version.sh` adds the commit to the package's
-version: `0.4.0.pre.25e0fdd`. Only `main`, or a commit tagged `v` + `VERSION`, builds a plain
-`0.4.0`. Keep the `.pre`: `pkg` sorts it before the release, while a bare hash can sort after it.
-Hashes have no order, so going from one pre-release to the next can look like a downgrade to `pkg`.
-Commit before building one to install: the hash doesn't cover uncommitted changes (the script warns).
+A released version is never changed or reused: any fix gets a new number. MINOR going up sets PATCH
+back to 0.
+
+**Pre-releases:** from 0.4 on, versions not yet released live on branches. `VERSION` there holds only
+the release being worked towards (`0.4.0`), set in the branch's first commit, and
+`packaging/version.sh` works out the rest: `0.4.0-pre.12+25e0fdd` is 12 commits after `VERSION` was
+set, at commit `25e0fdd`. Only `main`, or a commit tagged `v` + `VERSION`, builds a plain `0.4.0`.
+The package's own version has a dot for the hyphen (`0.4.0.pre.12+25e0fdd`), because `pkg` takes
+what follows the last hyphen for the version and would sort it below 0.3. Commit before building one
+to install: the version doesn't show uncommitted changes (the script warns).
 
 **Packaging** (`packaging/`): `build-pkg.sh` stages the files under `/usr/local/www/zfs-navigator`,
 `/usr/local/libexec/zfs-navigator` and `/usr/local/etc`, generates the packing list and manifest,

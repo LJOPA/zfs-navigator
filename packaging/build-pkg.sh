@@ -11,7 +11,8 @@
 #
 # Environment:
 #   PHP_VERSION  PHP to depend on, as "84" (default: the build host's `php`)
-#   PKG_VERSION  the package's version (default: what packaging/version.sh prints). Set it when
+#   BUILD_VERSION
+#                the version to build (default: what packaging/version.sh prints). Set it when
 #                building from a copy without .git, where a pre-release can't be told apart
 #   OUTDIR       where the .pkg goes (default: dist/)
 #
@@ -27,21 +28,24 @@ LIBEXECDIR=$PREFIX/libexec/zfs-navigator
 
 TOP=$(cd "$(dirname "$0")/.." && pwd)
 cd "$TOP"                                 # globs below (lib/*.php) are relative to the checkout
-VERSION=$(cat "$TOP/VERSION")
+RELEASE=$(cat "$TOP/VERSION")
 WORK="$TOP/build/pkg"
 STAGE="$WORK/stage"
 OUTDIR=${OUTDIR:-$TOP/dist}
 
-case "$VERSION" in
-    0.*) ;;
-    *) echo "error: VERSION is $VERSION; versions stay below 1.0 (see CLAUDE.md)" >&2; exit 1 ;;
-esac
-RELEASE=$VERSION
-VERSION=${PKG_VERSION:-$("$TOP/packaging/version.sh")}
-case "$VERSION" in
-    "$RELEASE"|"$RELEASE".pre.*) ;;
-    *) echo "error: PKG_VERSION is $VERSION, but VERSION is $RELEASE" >&2; exit 1 ;;
-esac
+if ! echo "$RELEASE" | grep -qxE '0\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'; then
+    echo "error: VERSION is $RELEASE; it must be 0.MINOR.PATCH, below 1.0 (see CLAUDE.md)" >&2
+    exit 1
+fi
+BUILD_VERSION=${BUILD_VERSION:-$("$TOP/packaging/version.sh")}
+if [ "$BUILD_VERSION" != "$RELEASE" ] &&
+    ! echo "${BUILD_VERSION#"$RELEASE"}" | grep -qxE -e '-pre\.(0|[1-9][0-9]*)\+[0-9a-f]+'; then
+    echo "error: BUILD_VERSION is $BUILD_VERSION, which isn't $RELEASE or a pre-release of it" >&2
+    exit 1
+fi
+# pkg takes what follows the last hyphen for the version, and would sort 0.4.0-pre.12 below 0.3:
+# the package says 0.4.0.pre.12+25e0fdd
+VERSION=$(echo "$BUILD_VERSION" | tr - .)
 
 ON_FREEBSD=no
 if [ "$(uname -s)" = FreeBSD ] && command -v pkg >/dev/null 2>&1; then

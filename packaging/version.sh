@@ -1,12 +1,13 @@
 #!/bin/sh
 #
-# Print the version a package built from this checkout gets.
+# Print the version of this checkout, by Semantic Versioning 2.0.0 (https://semver.org).
 #
 #   main, or a commit tagged v<VERSION>   0.4.0
-#   any other branch                      0.4.0.pre.25e0fdd  (the commit it is built from)
+#   any other branch                      0.4.0-pre.12+25e0fdd
 #
-# ".pre" is there because pkg sorts it before the release: with the bare hash, 0.4.0.25e0fdd
-# would count as newer than 0.4.0. Versions before 0.4 are always plain.
+# 12 is the number of commits since VERSION was set to 0.4.0, which puts pre-releases in order.
+# 25e0fdd is the commit, as build metadata: it says which build it is and has no say in the order.
+# Versions before 0.4 are always plain.
 #
 set -eu
 
@@ -19,7 +20,7 @@ esac
 
 # a prefix means the files were unpacked somewhere inside another repository
 if ! prefix=$(git -C "$TOP" rev-parse --show-prefix 2>/dev/null) || [ -n "$prefix" ]; then
-    echo "warning: not a git checkout, so $VERSION is taken to be a release (set PKG_VERSION if not)" >&2
+    echo "warning: not a git checkout, so $VERSION is taken to be a release (set BUILD_VERSION if not)" >&2
     echo "$VERSION"
     exit 0
 fi
@@ -32,5 +33,7 @@ if [ "$(git -C "$TOP" symbolic-ref --quiet --short HEAD || true)" = main ] ||
     git -C "$TOP" tag --points-at HEAD | grep -qxF "v$VERSION"; then
     echo "$VERSION"
 else
-    echo "$VERSION.pre.$(git -C "$TOP" rev-parse --short=7 HEAD)"
+    since=$(git -C "$TOP" log -1 --format=%H -- VERSION)
+    count=$(git -C "$TOP" rev-list --count "$since..HEAD")
+    echo "$VERSION-pre.$count+$(git -C "$TOP" rev-parse --short=7 HEAD)"
 fi
