@@ -113,19 +113,20 @@ Keep these unless the user changes them:
   rounded inside a dark hairline), and the name in bold italic sans-serif at the bottom right.
   The open tab (the current page; dataset and pool pages count as Pools & Datasets) is pressed
   in with a yellow name; its right side is open, flattening to the plain colour, running on
-  into a strip of its colour that eases out rightwards down the page's edge. Its bottom edge
-  (and top, except on the first tab, whose top stays flat) curves outward into the strip. The
+  into a strip of its colour that eases out rightwards down the page's edge. Its top and
+  bottom edges curve outward into the strip; 16 px of paper above the first tab and below the last
+  leave room for that (`img/platter-head.png`, `img/clock-foot.png`), and the same is left below
+  the Hide tab. The
   other tabs run under the page: its edge is a dark line over their right ends with a shadow
   falling on them, and next to the open tab its curve cuts across their corner in its colour
   (`img/NAME-above-OPEN.png`, `-below-OPEN`). The settings sit
   in their own grey tab, always pressed in, under the page like the rest and never open,
   drawn in slices (`img/settings-*.png`). It is apart from the others, always on screen at the
   bottom of the window (sticky: `#settings`' `top` in `lib/header.php` is the window's height
-  less 280 px, the height of it and the Hide tab, and the 8 px margin, so change it if theirs
-  does), but in a
+  less 296 px, the height of it, the Hide tab and the room below, and the 8 px margin, so
+  change it if theirs does), but in a
   window too short for both it starts below the tabs rather than cover them. Between them the
-  page's edge and its shadow run down the bare paper (`img/edge.png`), and the last tab's curve,
-  when it is open, is drawn on it (`img/clock-foot.png`). Directly below the settings, « Hide is
+  page's edge and its shadow run down the bare paper (`img/edge.png`). Directly below the settings, « Hide is
   a raised grey tab of its own with plain burgundy lettering (`img/hide.png`); it folds the whole
   sidebar away in place, no reload, and shrinks to a small » tab (`img/show.png`) in the same
   corner of the window, which brings it back. The sidebar has no colour of its own: the paper

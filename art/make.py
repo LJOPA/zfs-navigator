@@ -330,10 +330,9 @@ def tab_d(x, y, top, h):
 
 class Page:
     """The page: everything from the sidebar's last column rightwards, and with a tab open,
-    that tab too, joined to the page's edge above and below it by curves of RADIUS (above only
-    if there is a tab above it). Its edge is at the right of a sidebar width wide. d() is how far a point is inside its outline."""
+    that tab too, joined to the page's edge above and below it by curves of RADIUS. Its edge is at the right of a sidebar width wide. d() is how far a point is inside its outline."""
 
-    def __init__(self, top=None, has_above=True, width=None):
+    def __init__(self, top=None, width=None):
         self.top = top
         self.edge = (width or BUTTON_W) - 1
         if top is None:
@@ -341,21 +340,16 @@ class Page:
         r, e, b = RADIUS, self.edge, top + BUTTON_H
         q = math.pi / 2
         self.arcs = [(r, top + r, r, 2 * q, 3 * q), (r, b - r, r, q, 2 * q),    # outer corners
-                     (e - r, b + r, r, -q, 0)]                                  # the curve below
-        self.segs = [(0, top + r, 0, b - r), (r, b, e - r, b), (e, b + r, e, b + 1000)]
-        if has_above:
-            self.arcs.append((e - r, top - r, r, 0, q))
-            self.segs += [(r, top, e - r, top), (e, top - r, e, top - 1000)]
-        else:                       # the first tab: its top runs straight on into the strip's
-            self.segs.append((r, top, e + 1000, top))
-        self.has_above = has_above
+                     (e - r, top - r, r, 0, q), (e - r, b + r, r, -q, 0)]       # the curves
+        self.segs = [(0, top + r, 0, b - r), (r, top, e - r, top), (r, b, e - r, b),
+                     (e, top - r, e, top - 1000), (e, b + r, e, b + 1000)]
 
     def inside(self, x, y):
         e, r, top, b = self.edge, RADIUS, self.top, self.top + BUTTON_H
-        if x >= e and (self.has_above or y >= top) or tab_d(x, y, top, BUTTON_H) >= 0:
+        if x >= e or tab_d(x, y, top, BUTTON_H) >= 0:
             return True
         if e - r <= x < e:          # in a curve's corner, outside its circle
-            if self.has_above and top - r <= y < top:
+            if top - r <= y < top:
                 return math.hypot(x - (e - r), y - (top - r)) >= r
             if b < y <= b + r:
                 return math.hypot(x - (e - r), y - (b + r)) >= r
@@ -481,7 +475,7 @@ def shadow(d):
 
 
 def edge_tile():
-    """The page's edge down the bare paper below the tabs: its dark line, with its shadow on the
+    """The page's edge down the bare paper around the tabs: its dark line, with its shadow on the
     paper, transparent elsewhere (a tile repeated down the sidebar)."""
     p = base.Pic(BUTTON_W, 4)
     for x in range(BUTTON_W - 1):
@@ -493,22 +487,24 @@ def edge_tile():
     return p
 
 
-FOOT_H = 16       # RADIUS + SHADOW_W: the curve and all of its shadow
+ROOM = 16         # paper above the first tab and below the last: RADIUS + SHADOW_W, for the curve
+                  # and all of its shadow
 
 
-def foot(tint, s=1):
-    """What shows on the paper just below the last tab when it is open: its curve out into the
-    strip, and its shadow. It lies over edge_tile(), so it adds only the shadow missing there."""
-    p = base.Pic(BUTTON_W * s, FOOT_H * s)
-    page = Page(-BUTTON_H)
+def curve(tint, s=1, above=False):
+    """What shows on the paper just below the last tab when it is open, or above the first: its
+    curve out into the strip, and its shadow. It lies over edge_tile(), so it adds only the shadow missing there."""
+    p = base.Pic(BUTTON_W * s, ROOM * s)
+    page = Page(ROOM if above else -BUTTON_H)
     flat = base.rgb(tint)
-    for j in range(FOOT_H * s):
+    for j in range(ROOM * s):
         for i in range(BUTTON_W * s):
             x, y = (i + .5) / s, (j + .5) / s
             d = page.d(x, y)
             a = min(1.0, max(0.0, d * s + .5))
             have = shadow(BUTTON_W - 1.5 - int(x))
             dark = max(0.0, 1 - (1 - shadow(-d)) / (1 - have))
+            dark *= smooth(x / (2 * RADIUS))     # none at the outer end, where the picture stops
             alpha = a + (1 - a) * dark
             if alpha:
                 c = over(lit(flat, page.light(x, y)), min(1.0, max(0.0, (d - 1) * s + .5)), EDGE)
@@ -658,12 +654,12 @@ HIDE_H, SHOW_W = 30, 24      # the Hide tab below it, and the width that shrinks
 def tabs():
     """Every tab picture: each tab open (-on), under the page (plain), and just above or
     below each open tab (-above-OPEN, -below-OPEN), at 1x and 2x; the settings' tab's slices,
-    the strips, and the page's edge on the paper below the tabs."""
+    the strips, and the page's edge on the paper around the tabs."""
     tints = [(name, tint) for name, _, _, _, tint, _ in BUTTONS]
-    for i, (name, text, source, box, tint, gamma) in enumerate(BUTTONS):
+    for name, text, source, box, tint, gamma in BUTTONS:
         for s, suffix in ((1, ''), (2, '-2x')):        # and twice the size, for sharp screens
             picture = tinted(source, box, tint, BUTTON_W * s, BUTTON_H * s, PHOTO_W * s, gamma)
-            tab(picture, text, tint, s, open_=True, page=Page(0, i > 0)).save(name + '-on' + suffix)
+            tab(picture, text, tint, s, open_=True, page=Page(0)).save(name + '-on' + suffix)
             tab(picture, text, tint, s).save(name + suffix)
             for other, colour in tints:             # next to the open tab, whichever it is
                 tab(picture, text, tint, s, page=Page(BUTTON_H), open_tint=colour).save(
@@ -678,9 +674,10 @@ def tabs():
             tab([[base.rgb(SETTINGS_TINT)] * (w * s) for _ in range(HIDE_H * s)], text, SETTINGS_TINT, s,
                 page=Page(width=w), margin=margin, ink=INK).save(name + suffix)
     edge_tile().save('edge')
-    name, _, _, _, tint, _ = BUTTONS[-1]
+    first, last = BUTTONS[0], BUTTONS[-1]
     for s, suffix in ((1, ''), (2, '-2x')):
-        foot(tint, s).save(name + '-foot' + suffix)
+        curve(first[4], s, above=True).save(first[0] + '-head' + suffix)
+        curve(last[4], s).save(last[0] + '-foot' + suffix)
 
 
 if __name__ == '__main__':
