@@ -21,7 +21,7 @@ body, td, th { font-family: "MS Sans Serif", "Microsoft Sans Serif", Geneva, Ari
 th[data-sort] { cursor: pointer; }
 img.nav { display: block; }
 #fold { position: fixed; left: 8px; bottom: 24px; }
-#side { height: calc(100vh - 114px); background-image: image-set("<?= img('edge.png') ?>" 1x, "<?= img('edge-2x.png') ?>" 2x); }
+#side, #strip { height: calc(100vh - 114px); background-position: right top; background-image: image-set("<?= img('edge.png') ?>" 1x, "<?= img('edge-2x.png') ?>" 2x); }
 #settings-side { background-image: image-set("<?= img('settings-side.png') ?>" 1x, "<?= img('settings-side-2x.png') ?>" 2x); }
 #settings { position: sticky; top: calc(100vh - 304px); }
 table.bar { margin: 20px 0 10px; }
@@ -32,7 +32,9 @@ p.note { max-width: 720px; }
 <?php // Both states are on the page, one of them hidden: the links reload it with ?sidebar=,
 // but where JavaScript runs, fold() (footer.php) swaps them in place and sets the cookie itself.
 // "Hide" is a tab of its own below the settings; with the sidebar hidden it shrinks to a small
-// one in the same corner of the window, which brings the sidebar back.
+// one in the same corner of the window, which brings the sidebar back. It looks pressed in while
+// the sidebar is open and raised while it is hidden. The page's edge and its strip of colour
+// are there either way: beside the hidden sidebar the edge runs down a narrow column (#strip).
 $closed = setting('sidebar') === 'closed';
 $hidden = fn(bool $hide) => $hide ? ' style="display: none"' : ''; ?>
 <div id="fold"><div id="fold-show"<?= $hidden(!$closed) ?>><a href="<?= h(url(array_merge($_GET, ['sidebar' => 'open']))) ?>" onclick="return fold(false)" title="Show the sidebar"><img src="<?= img('show.png') ?>" srcset="<?= img('show-2x.png') ?> 2x" width="24" height="30" border="0" class="nav" alt="&raquo;"></a></div></div>
@@ -42,7 +44,7 @@ $hidden = fn(bool $hide) => $hide ? ' style="display: none"' : ''; ?>
 </tr></table>
 <table width="100%" border="0" cellspacing="0" cellpadding="0"><tr><td height="10"></td></tr></table>
 <table width="100%" border="0" cellspacing="0" cellpadding="0"><tr>
-<td id="strip" width="24"<?= $hidden(!$closed) ?>><table width="24" border="0" cellspacing="0" cellpadding="0"><tr><td>&nbsp;</td></tr></table></td>
+<td id="strip" width="24" background="<?= img('edge.png') ?>"<?= $hidden(!$closed) ?>><table width="24" border="0" cellspacing="0" cellpadding="0"><tr><td>&nbsp;</td></tr></table></td>
 <td id="side" width="204" valign="top" background="<?= img('edge.png') ?>" nowrap<?= $hidden($closed) ?>>
 <table width="204" border="0" cellspacing="0" cellpadding="0">
 <?php // Navigation: an index tab per page in its own colour, a photo fading into it and its name
@@ -110,5 +112,5 @@ foreach ($nav as $v => [$pic, $label, $href, $caption]):
   <tr><td height="16"></td></tr>
 </table></div>
 </td>
-<td id="band" width="32"<?= $band !== '' ? " background=\"" . img("$band-band.png") . "\"" : '' ?><?= $hidden($closed) ?>><table width="32" border="0" cellspacing="0" cellpadding="0"><tr><td></td></tr></table></td>
+<td width="32"<?= $band !== '' ? " background=\"" . img("$band-band.png") . "\"" : '' ?>><table width="32" border="0" cellspacing="0" cellpadding="0"><tr><td></td></tr></table></td>
 <td valign="top"><table width="100%" border="0" cellspacing="0" cellpadding="10"><tr><td>

@@ -646,7 +646,8 @@ BUTTONS = (  # image, name ("|" breaks the line), photo, crop box (5:3), tint, g
 BUTTON_W, BUTTON_H, PHOTO_W = 204, 76, 120
 SETTINGS_TINT = '#d4d0c8'    # the settings' tab: the warm grey of the table headers
 INK = '600020'               # burgundy lettering on it, as the settings' headings are
-HIDE_H, SHOW_W = 30, 24      # the Hide tab below it, and the width that shrinks to when hidden
+HIDE_H, SHOW_W = 30, 24      # the Hide tab below it (pressed in: the sidebar is open), and the
+                             # width that shrinks to (raised) when the sidebar is hidden
 
 
 def tabs():
@@ -670,7 +671,7 @@ def tabs():
             piece.save('settings-' + part + suffix)
         for name, text, w, margin in (('hide', '\u00ab Hide', BUTTON_W, 7), ('show', '\u00bb', SHOW_W, 4)):
             tab([[base.rgb(SETTINGS_TINT)] * (w * s) for _ in range(HIDE_H * s)], text, SETTINGS_TINT, s,
-                page=Page(width=w), margin=margin, ink=INK).save(name + suffix)
+                page=Page(width=w), pressed=name == 'hide', margin=margin, ink=INK).save(name + suffix)
     first, last = BUTTONS[0], BUTTONS[-1]
     for s, suffix in ((1, ''), (2, '-2x')):
         edge_tile(s).save('edge' + suffix)

@@ -128,9 +128,11 @@ Keep these unless the user changes them:
   change it if theirs does), but in a
   window too short for both it starts below the tabs rather than cover them. Between them the
   page's edge and its shadow run down the bare paper (`img/edge.png`). Directly below the settings, « Hide is
-  a raised grey tab of its own with plain burgundy lettering (`img/hide.png`); it folds the whole
-  sidebar away in place, no reload, and shrinks to a small » tab (`img/show.png`) in the same
-  corner of the window, which brings it back. The sidebar has no colour of its own: the paper
+  a grey tab of its own with plain burgundy lettering, pressed in while the sidebar is open
+  (`img/hide.png`); it folds the whole sidebar away in place, no reload, and shrinks to a small
+  raised » tab (`img/show.png`) in the same corner of the window, which brings it back. The page's
+  edge and the open tab's colour strip stay when the sidebar is hidden (`#strip` in
+  `lib/header.php` is the narrow column left of them). The sidebar has no colour of its own: the paper
   shows through. Headings there are burgundy, labels black. The health page's is **Performance & Health** (also
   its heading).
 - **Background:** grey mottled paper. Pictures the app draws have transparent backgrounds so it
