@@ -44,6 +44,13 @@ tag.
 **Branches:** keep incremental changes on a branch, never straight on `main`. Commit each step
 there; it reaches `main` only when the user asks for the merge.
 
+All work towards 0.4 is gathered on `release/0.4`. Start every new branch from it, not from `main`
+(a branch just created from `main` with no commits of its own: `git merge --ff-only release/0.4`).
+When a step is done and checked, rebase the branch onto `release/0.4` if that has moved on, and
+merge it back. Build what goes on the test host from `release/0.4`, or from a branch that contains
+all of it, so that installing never undoes another branch's work. `main` stays at the last release
+until the user asks for 0.4 to be merged.
+
 **Versions** follow Semantic Versioning 2.0.0 (semver.org) and stay below 1.0 for now: `VERSION` holds it (the build refuses anything else) and
 tags are `v` + `VERSION`. A new feature or a change in behaviour bumps MINOR, a fix bumps PATCH.
 Don't tag or call anything 1.0 until the user says so.
